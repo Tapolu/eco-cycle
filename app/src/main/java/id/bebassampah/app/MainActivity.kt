@@ -1,6 +1,8 @@
 package id.bebassampah.app
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.ui.platform.LocalContext
@@ -58,6 +60,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
 
 private val Forest = Color(0xFF176B45)
 private val Green = Color(0xFF2E8B57)
@@ -67,14 +70,26 @@ private val Ink = Color(0xFF172C22)
 private val Muted = Color(0xFF718078)
 private val Line = Color(0xFFE7ECE8)
 class MainActivity : ComponentActivity() {
+    private val pendingAuthLink = MutableStateFlow<Uri?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { BebasSampahApp() }
+        pendingAuthLink.value = intent?.data
+        setContent {
+            val authLink by pendingAuthLink.collectAsState()
+            BebasSampahApp(authLink = authLink, consumeAuthLink = { pendingAuthLink.value = null })
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingAuthLink.value = intent.data
     }
 }
 
 @Composable
-private fun BebasSampahApp() {
+private fun BebasSampahApp(authLink: Uri?, consumeAuthLink: () -> Unit) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var isLoggedIn by remember { mutableStateOf(false) }
     var checkingSession by remember { mutableStateOf(true) }
@@ -82,6 +97,8 @@ private fun BebasSampahApp() {
     var accountEmail by remember { mutableStateOf("") }
     var accountId by remember { mutableStateOf("") }
     var authFeedback by remember { mutableStateOf<String?>(null) }
+    var recoveryToken by remember { mutableStateOf<String?>(null) }
+    var recoveryFeedback by remember { mutableStateOf<String?>(null) }
     var authBusy by remember { mutableStateOf(false) }
     var showAddForm by remember { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<WasteEntry?>(null) }
@@ -93,6 +110,13 @@ private fun BebasSampahApp() {
     val scope = rememberCoroutineScope()
     val auth = remember { SupabaseAuth() }
     val sessionStore = remember { SecureSessionStore(context) }
+    LaunchedEffect(authLink) {
+        if (authLink != null) {
+            recoveryToken = auth.recoveryToken(authLink)
+            recoveryFeedback = if (recoveryToken == null) "Tautan reset tidak valid atau sudah kedaluwarsa." else null
+            consumeAuthLink()
+        }
+    }
     val entries by database.wasteEntryDao().observeAll(accountId).collectAsState(initial = emptyList())
     LaunchedEffect(database, accountId, isLoggedIn) {
         localDataReady = false
@@ -115,6 +139,34 @@ private fun BebasSampahApp() {
         checkingSession = false
     }
     MaterialTheme {
+        recoveryToken?.let { token ->
+            PasswordResetScreen(
+                feedback = recoveryFeedback,
+                busy = authBusy,
+                onCancel = { recoveryToken = null },
+                onSubmit = { newPassword ->
+                    scope.launch {
+                        authBusy = true
+                        recoveryFeedback = null
+                        try {
+                            auth.updatePassword(token, newPassword)
+                            runCatching { auth.signOut(token) }
+                            sessionStore.clear()
+                            isLoggedIn = false
+                            accountEmail = ""
+                            accountId = ""
+                            recoveryToken = null
+                            authFeedback = "Kata sandi berhasil diganti. Silakan masuk lagi."
+                        } catch (error: Exception) {
+                            recoveryFeedback = error.message ?: "Kata sandi gagal diganti. Coba minta tautan baru."
+                        } finally {
+                            authBusy = false
+                        }
+                    }
+                },
+            )
+            return@MaterialTheme
+        }
         if (!isLoggedIn) {
             if (checkingSession) {
                 Column(Modifier.fillMaxSize().background(Color.White), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -203,6 +255,44 @@ private fun BebasSampahApp() {
     }
 }
 
+@Composable
+private fun PasswordResetScreen(
+    feedback: String?,
+    busy: Boolean,
+    onCancel: () -> Unit,
+    onSubmit: (String) -> Unit,
+) {
+    var password by remember { mutableStateOf("") }
+    var confirmation by remember { mutableStateOf("") }
+    var validationMessage by remember { mutableStateOf<String?>(null) }
+    Column(
+        Modifier.fillMaxSize().background(Color.White).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text("♻  Eco-Cycle", color = Forest, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(36.dp))
+        Text("Buat kata sandi baru", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(10.dp))
+        Text("Pilih kata sandi minimal 8 karakter.", color = Muted, fontSize = 14.sp)
+        Spacer(Modifier.height(22.dp))
+        OutlinedTextField(password, { password = it; validationMessage = null }, modifier = Modifier.fillMaxWidth(), label = { Text("Kata sandi baru") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(confirmation, { confirmation = it; validationMessage = null }, modifier = Modifier.fillMaxWidth(), label = { Text("Ulangi kata sandi") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+        (validationMessage ?: feedback)?.let { Text(it, color = Color(0xFFB3261E), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)) }
+        Spacer(Modifier.height(16.dp))
+        Button(enabled = !busy, onClick = {
+            when {
+                password.length < 8 -> validationMessage = "Kata sandi minimal 8 karakter."
+                password != confirmation -> validationMessage = "Kata sandi belum sama."
+                else -> onSubmit(password)
+            }
+        }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Forest)) {
+            Text(if (busy) "Menyimpan…" else "Simpan kata sandi")
+        }
+        TextButton(enabled = !busy, onClick = onCancel, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Kembali ke login", color = Forest) }
+    }
+}
+
 private suspend fun migrateLegacyData(
     database: EcoCycleDatabase,
     legacyPreferences: android.content.SharedPreferences,
@@ -283,7 +373,10 @@ private fun LoginScreen(
             if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) validationMessage = "Isi email yang valid untuk reset kata sandi."
             else onResetPassword(email)
         }, modifier = Modifier.align(Alignment.End)) { Text("Lupa kata sandi?", color = Forest) }
-        (validationMessage ?: feedback)?.let { Text(it, color = Color(0xFFB3261E), fontSize = 12.sp, modifier = Modifier.padding(bottom = 10.dp)) }
+        (validationMessage ?: feedback)?.let { message ->
+            val successMessage = validationMessage == null && listOf("Cek email", "Kalau email", "Kata sandi berhasil").any(message::startsWith)
+            Text(message, color = if (successMessage) Forest else Color(0xFFB3261E), fontSize = 12.sp, modifier = Modifier.padding(bottom = 10.dp))
+        }
         Button(enabled = !busy, onClick = {
             when {
                 !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches() -> validationMessage = "Isi email yang valid dulu ya."

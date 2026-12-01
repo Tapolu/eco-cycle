@@ -1,6 +1,7 @@
 package id.bebassampah.app
 
 import android.content.Context
+import android.net.Uri
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -30,6 +31,10 @@ sealed interface AuthOutcome {
 }
 
 class SupabaseAuth {
+    private companion object {
+        const val RECOVERY_REDIRECT = "ecocycle://auth/reset"
+    }
+
     private val projectUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
     private val publishableKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
 
@@ -48,11 +53,26 @@ class SupabaseAuth {
     }.getOrNull()
 
     suspend fun sendPasswordReset(email: String) {
-        request("/auth/v1/recover", JSONObject().put("email", email))
+        request("/auth/v1/recover?redirect_to=${Uri.encode(RECOVERY_REDIRECT)}", JSONObject().put("email", email))
+    }
+
+    fun recoveryToken(uri: Uri): String? {
+        val fragmentParams = uri.fragment?.let { Uri.parse("https://local.invalid/?$it") }
+        val type = uri.getQueryParameter("type") ?: fragmentParams?.getQueryParameter("type")
+        if (type != "recovery") return null
+        return uri.getQueryParameter("access_token") ?: fragmentParams?.getQueryParameter("access_token")
+    }
+
+    suspend fun updatePassword(accessToken: String, newPassword: String) {
+        request("/auth/v1/user", JSONObject().put("password", newPassword), accessToken, method = "PUT")
     }
 
     suspend fun signOut(session: AuthSession) {
-        request("/auth/v1/logout", JSONObject(), session.accessToken)
+        signOut(session.accessToken)
+    }
+
+    suspend fun signOut(accessToken: String) {
+        request("/auth/v1/logout", JSONObject(), accessToken)
     }
 
     private suspend fun authenticate(path: String, body: JSONObject): AuthOutcome {
@@ -80,12 +100,12 @@ class SupabaseAuth {
         return AuthSession(accessToken, refreshToken, email, userId, System.currentTimeMillis() / 1000 + expiresIn)
     }
 
-    private suspend fun request(path: String, body: JSONObject, bearerToken: String? = null): JSONObject = withContext(Dispatchers.IO) {
+    private suspend fun request(path: String, body: JSONObject, bearerToken: String? = null, method: String = "POST"): JSONObject = withContext(Dispatchers.IO) {
         check(projectUrl.startsWith("https://") && publishableKey.isNotBlank()) {
             "Login online belum disiapkan. Isi SUPABASE_URL dan SUPABASE_PUBLISHABLE_KEY di local.properties."
         }
         val connection = (URL("$projectUrl$path").openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
+            requestMethod = method
             connectTimeout = 15_000
             readTimeout = 15_000
             doOutput = true
