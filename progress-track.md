@@ -13,6 +13,7 @@
 - 2026-12-01 — Memperbaiki penyimpanan edit catatan dan jadwal
 - 2026-12-01 — Memindahkan catatan dan jadwal ke Room per akun
 - 2026-12-01 — Membuat alur Supabase Auth dan penyimpanan sesi terenkripsi
+- 2026-12-01 — QC build Room dan alur auth Eco-Cycle di lokal serta GitHub Actions
 
 ## Task aktif
 
