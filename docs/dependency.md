@@ -7,7 +7,7 @@
 - Android Gradle Plugin: `9.4.1` (sesuai batas Android Studio yang terpasang)
 - Gradle Wrapper: `9.9.3`
 - Kotlin: dukungan bawaan AGP 9 + Compose plugin `2.4.21`
-- Compose BOM: `2026.09.00`
+- Compose BOM: `2025.12.00` (dipatok agar kompatibel dengan compile SDK 36)
 - Compile/target SDK: `36`
 - Minimum Android: `26`
 - AndroidX Core KTX: `1.17.0`
