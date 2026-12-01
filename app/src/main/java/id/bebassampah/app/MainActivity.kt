@@ -89,7 +89,7 @@ private fun BebasSampahApp() {
             if (fields.size == 3) add(WasteEntry(fields[0], fields[1], fields[2]))
         }
     } }
-    LaunchedEffect(entries.size) {
+    LaunchedEffect(entries.toList()) {
         preferences.edit().putString("entries", entries.joinToString("\n") { "${it.category}|${it.weight}|${it.location.replace("|", " ").replace("\n", " ")}" }).apply()
     }
     MaterialTheme {
@@ -209,7 +209,7 @@ private fun ScheduleScreen(modifier: Modifier = Modifier) {
         Pickup("TPS Melati", "Pondok Aren", "1 Desember 2026", "10.00", "Penjemputan terjadwal", "Terjadwal"),
         )) else saved.split("\n").forEach { row -> val f=row.split("|", limit=6); if(f.size==6) add(Pickup(f[0],f[1],f[2],f[3],f[4],f[5])) }
     } }
-    LaunchedEffect(pickups.size) { prefs.edit().putString("pickups", pickups.joinToString("\n") { listOf(it.place,it.address,it.date,it.time,it.waste,it.status).joinToString("|") }).apply() }
+    LaunchedEffect(pickups.toList()) { prefs.edit().putString("pickups", pickups.joinToString("\n") { listOf(it.place,it.address,it.date,it.time,it.waste,it.status).joinToString("|") }).apply() }
     Column(modifier.fillMaxSize()) {
         ScreenHeader("Jadwal", "Rencana dan status penjemputan")
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

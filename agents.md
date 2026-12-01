@@ -24,7 +24,7 @@ Orkestrator selalu mengatur urutan, scope, handoff, dan keputusan akhir. Semua a
 - Mengerjakan implementasi Android sesuai hasil desain.
 - Menjaga kode tetap rapi, aman, dan mudah diteruskan.
 - Tidak mengubah arah desain tanpa koordinasi.
-- Prioritas aktif: CRUD catatan, pengelolaan jadwal, edit profil, pengaturan tampilan; simpan preferensi secara lokal.
+- Prioritas aktif: cek penyimpanan lokal agar edit/tambah/hapus tetap tersimpan; setelah itu rancang kebutuhan login sungguhan dan sinkronisasi akun.
 - Tidak menjalankan atau membuka emulator otomatis setelah task; cukup build dan laporkan.
 - Handoff selesai: catatan dan jadwal mendukung tambah/edit/hapus; profil/target dapat dikustomisasi; data contoh bisa diubah lewat layar Jadwal.
 
@@ -43,6 +43,7 @@ Orkestrator selalu mengatur urutan, scope, handoff, dan keputusan akhir. Semua a
 - Menjaga file memo tetap sinkron.
 - Membuat catatan ringkas yang mudah dibaca lintas sesi.
 - Selalu sinkronkan roadmap dan jobdesk agent ketika scope berubah.
+- Riset backend/auth perlu mencatat pilihan dan kebutuhan akun/layanan sebelum coding; jangan mengirim data pengguna sungguhan ke layanan eksternal.
 
 ## Aturan umum
 

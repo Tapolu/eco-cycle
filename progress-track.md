@@ -10,6 +10,7 @@
 - 2026-12-01 — Memperbaiki kompatibilitas AGP 9.4.0 dan build ulang berhasil
 - 2026-12-01 — Mengganti identitas project menjadi Eco-Cycle
 - 2026-12-01 — Menerbitkan repo publik dan APK prototype Eco-Cycle
+- 2026-12-01 — Memperbaiki penyimpanan edit catatan dan jadwal
 
 ## Task aktif
 
@@ -19,7 +20,8 @@
 - [Selesai] Siapkan dokumentasi open-source, lisensi MIT, CI, dan rilis APK prototype
 - [Selesai] Buat repo GitHub public dan sinkronkan source ke branch main
 - [Selesai] Verifikasi workflow Actions dan jalur unduh APK publik
-- [Berikutnya] Audit penyimpanan lokal dan rancang autentikasi/backend multi-user
+- [Berikutnya] Ganti format penyimpanan lokal sederhana dengan data layer terstruktur
+- [Setelahnya] Rancang login sungguhan dan sinkronisasi multi-user sebelum memilih backend
 
 
 - [Selesai] Dashboard + navigasi lima tab — build berhasil
