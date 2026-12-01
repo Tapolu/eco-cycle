@@ -65,6 +65,7 @@ private val Ink = Color(0xFF172C22)
 private val Muted = Color(0xFF718078)
 private val Line = Color(0xFFE7ECE8)
 private data class WasteEntry(val category: String, val weight: String, val location: String)
+private data class Pickup(val place: String, val address: String, val date: String, val time: String, val waste: String, val status: String)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -112,10 +113,10 @@ private fun BebasSampahApp() {
         ) { padding ->
             when (selectedTab) {
                 0 -> Dashboard(Modifier.padding(padding))
-                1 -> SimpleFeatureScreen("Jadwal", "Jemputan terdekat", "Hari ini · 09.15", "TPS Melati, Pondok Aren", "Besok · 10.00", "Bank Sampah RW 05")
+                1 -> ScheduleScreen(Modifier.padding(padding))
                 2 -> DataScreen(entries, onAdd = { showAddForm = true }, modifier = Modifier.padding(padding))
-                3 -> SimpleFeatureScreen("Laporan", "Dampak kerja Anda", "750 kg", "Sampah terkumpul minggu ini", "24 penjemputan", "Target mingguan tercapai 75%")
-                else -> SimpleFeatureScreen("Profil", "Andi Pratama", "Petugas aktif · BS-001", "Wilayah kerja", "Pondok Aren", "Akun & bantuan")
+                3 -> ReportScreen(entries, Modifier.padding(padding))
+                else -> ProfileScreen(Modifier.padding(padding))
             }
         }
         if (showAddForm) AddWasteDialog(onDismiss = { showAddForm = false }, onSave = { entry -> entries.add(entry); showAddForm = false; selectedTab = 2 })
@@ -177,6 +178,109 @@ private fun DataScreen(entries: List<WasteEntry>, onAdd: () -> Unit, modifier: M
             FeatureInfoCard("Contoh · Kertas 18 kg", "Graha Raya · Pending · 30 Nov 2026")
         }
     }
+}
+
+@Composable
+private fun ScheduleScreen(modifier: Modifier = Modifier) {
+    var selected by remember { mutableStateOf<Pickup?>(null) }
+    val pickups = listOf(
+        Pickup("Bank Sampah RW 05", "Jl. Melati, Pondok Aren", "30 November 2026", "09.15", "Organik · 35 kg", "Selesai"),
+        Pickup("Perumahan Graha Raya", "Blok C, Pondok Aren", "30 November 2026", "11.00", "Kertas · 18 kg", "Pending"),
+        Pickup("TPS Melati", "Pondok Aren", "1 Desember 2026", "10.00", "Penjemputan terjadwal", "Terjadwal"),
+    )
+    Column(modifier.fillMaxSize()) {
+        ScreenHeader("Jadwal", "Rencana dan status penjemputan")
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("MINGGU INI · 24–30 NOVEMBER", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            pickups.forEach { pickup ->
+                Surface(onClick = { selected = pickup }, color = Color.White, shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(pickup.date, color = Muted, fontSize = 11.sp)
+                            StatusPill(pickup.status)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(pickup.place, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        Text("${pickup.time} · ${pickup.address}", color = Muted, fontSize = 12.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Text(pickup.waste, color = Forest, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    }
+                }
+            }
+        }
+    }
+    selected?.let { pickup -> AlertDialog(onDismissRequest = { selected = null }, title = { Text(pickup.place) }, text = { Text("${pickup.waste}\n${pickup.date}, ${pickup.time}\nLokasi: ${pickup.address}\nPetugas: Andi Pratama (BS-001)\nStatus: ${pickup.status}") }, confirmButton = { TextButton(onClick = { selected = null }) { Text("Tutup") } }) }
+}
+
+@Composable
+private fun ScreenHeader(title: String, subtitle: String) {
+    Column(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 24.dp, vertical = 16.dp)) {
+        Text(title, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(subtitle, color = Muted, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun StatusPill(status: String) {
+    val color = when (status) { "Selesai" -> Forest; "Pending" -> Color(0xFF9A6400); else -> Green }
+    val background = when (status) { "Selesai" -> Sage; "Pending" -> Color(0xFFFFF2D7); else -> Color(0xFFEAF4EF) }
+    Text(status, color = color, fontSize = 11.sp, modifier = Modifier.clip(CircleShape).background(background).padding(horizontal = 10.dp, vertical = 5.dp))
+}
+
+@Composable
+private fun ReportScreen(entries: List<WasteEntry>, modifier: Modifier = Modifier) {
+    val total = entries.sumOf { it.weight.toDoubleOrNull() ?: 0.0 }
+    Column(modifier.fillMaxSize()) {
+        ScreenHeader("Laporan", "Dampak kerja Anda dalam angka")
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            FeatureInfoCard("PERIODE · 24–30 NOVEMBER 2026", "Laporan mingguan")
+            Surface(color = Forest, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                    Text("TOTAL SAMPAH TERCATAT", color = Color.White.copy(alpha = .8f), fontSize = 11.sp)
+                    Text("${"%.1f".format(total)} kg", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                    Text("${entries.size} catatan di perangkat ini", color = Color.White, fontSize = 12.sp)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) { FeatureInfoCard("Penjemputan", "${entries.size + 24}\n3 masih pending") }
+                Column(Modifier.weight(1f)) { FeatureInfoCard("Target minggu ini", "75%\nTarget 1.000 kg") }
+            }
+            WeeklyChart()
+            FeatureInfoCard("Komposisi sampah", "Organik 40% · Plastik 30% · Kertas 15% · Logam 10% · Kaca 5%")
+            Text("Ringkasan contoh Figma dan catatan lokal perangkat.", color = Muted, fontSize = 11.sp)
+        }
+    }
+}
+
+@Composable
+private fun ProfileScreen(modifier: Modifier = Modifier) {
+    var showContact by remember { mutableStateOf(false) }
+    Column(modifier.fillMaxSize()) {
+        ScreenHeader("Profil", "Akun & wilayah kerja")
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Surface(color = Color.White, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
+                Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(72.dp).clip(CircleShape).background(Sage), contentAlignment = Alignment.Center) { Text("AP", color = Forest, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
+                    Spacer(Modifier.height(10.dp))
+                    Text("Andi Pratama", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    StatusPill("Petugas aktif")
+                    Spacer(Modifier.height(5.dp))
+                    Text("ID Petugas · BS-001", color = Muted, fontSize = 12.sp)
+                    Text("⌖  Pondok Aren", color = Muted, fontSize = 12.sp)
+                }
+            }
+            FeatureInfoCard("Informasi kontak", "andi.pratama@bebassampah.id\n0812-3456-7890\nPondok Aren, Tangerang Selatan")
+            Surface(color = Color.White, shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
+                Column(Modifier.fillMaxWidth()) {
+                    listOf("Pengaturan akun", "Notifikasi", "Bantuan & dukungan").forEach { label ->
+                        TextButton(onClick = { showContact = true }, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) { Text("⚙   $label                         ›", color = Ink) }
+                    }
+                }
+            }
+            Text("Bebas Sampah · Versi 1.0.0", color = Muted, fontSize = 11.sp)
+        }
+    }
+    if (showContact) AlertDialog(onDismissRequest = { showContact = false }, title = { Text("Bantuan petugas") }, text = { Text("Untuk bantuan akun dan notifikasi, silakan hubungi koordinator wilayah.") }, confirmButton = { TextButton(onClick = { showContact = false }) { Text("Tutup") } })
 }
 
 @Composable

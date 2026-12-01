@@ -19,5 +19,9 @@
 - [Berjalan] Audit visual Authentication dan Dashboard — Desainer
 - [Berjalan] Sinkronisasi roadmap dari worktree Dokumenter
 - [Berikutnya] Login sungguhan dan penyimpanan data lokal
-- [Berikutnya] Detail jadwal, riwayat lengkap, laporan dan profil sesuai Figma
+- [Selesai] Detail jadwal dengan status dan dialog detail — data contoh lokal
+- [Selesai] Riwayat data dengan daftar catatan lokal tersimpan
+- [Selesai] Laporan ringkasan yang menghitung catatan lokal
+- [Selesai] Profil petugas dan bantuan
+- [Perlu iterasi] Ganti data contoh Figma dengan backend/API nyata bila tersedia
 - [Setiap milestone] QC build dan cek tampilan sebelum dinyatakan selesai
