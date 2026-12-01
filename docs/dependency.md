@@ -12,6 +12,8 @@
 - Minimum Android: `26`
 - AndroidX Core KTX: `1.17.0`
 - Activity Compose: `1.12.0`
+- Room: `2.8.5` untuk data catatan dan jadwal di perangkat
+- KSP: `2.3.14` untuk membuat kode Room saat build
 - Material 3 dan library Compose lain: mengikuti BOM
 - JUnit, AndroidX Test, dan Espresso: untuk pengecekan dasar
 
@@ -31,4 +33,4 @@ APK debug ada di `app/build/outputs/apk/debug/app-debug.apk` setelah build berha
 
 ## Catatan
 
-`local.properties` menunjuk ke SDK lokal dan tidak boleh di-commit. Kalau pindah komputer, buat file itu lagi sesuai lokasi SDK.
+`local.properties` menunjuk ke SDK lokal dan menyimpan konfigurasi Supabase lokal; jangan di-commit. Lihat [setup login online](login-online.md).

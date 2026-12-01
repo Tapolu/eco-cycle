@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -42,8 +43,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +57,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 private val Forest = Color(0xFF176B45)
 private val Green = Color(0xFF2E8B57)
@@ -64,9 +66,6 @@ private val CanvasColor = Color(0xFFF7F9F7)
 private val Ink = Color(0xFF172C22)
 private val Muted = Color(0xFF718078)
 private val Line = Color(0xFFE7ECE8)
-private data class WasteEntry(val category: String, val weight: String, val location: String)
-private data class Pickup(val place: String, val address: String, val date: String, val time: String, val waste: String, val status: String)
-
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,23 +77,91 @@ class MainActivity : ComponentActivity() {
 private fun BebasSampahApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
     var isLoggedIn by remember { mutableStateOf(false) }
+    var checkingSession by remember { mutableStateOf(true) }
+    var localDataReady by remember { mutableStateOf(false) }
+    var accountEmail by remember { mutableStateOf("") }
+    var accountId by remember { mutableStateOf("") }
+    var authFeedback by remember { mutableStateOf<String?>(null) }
+    var authBusy by remember { mutableStateOf(false) }
     var showAddForm by remember { mutableStateOf(false) }
-    var editingEntry by remember { mutableStateOf(-1) }
+    var editingEntry by remember { mutableStateOf<WasteEntry?>(null) }
     var customize by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val preferences = remember { context.getSharedPreferences("bebas_sampah", android.content.Context.MODE_PRIVATE) }
-    val entries = remember { mutableStateListOf<WasteEntry>().apply {
-        preferences.getString("entries", "").orEmpty().split("\n").filter { it.isNotBlank() }.forEach { row ->
-            val fields = row.split("|", limit = 3)
-            if (fields.size == 3) add(WasteEntry(fields[0], fields[1], fields[2]))
+    val legacyPreferences = remember { context.getSharedPreferences("bebas_sampah", android.content.Context.MODE_PRIVATE) }
+    val preferences = remember(context, accountId) { context.getSharedPreferences("eco_cycle_profile_$accountId", android.content.Context.MODE_PRIVATE) }
+    val database = remember { EcoCycleDatabase.getInstance(context) }
+    val scope = rememberCoroutineScope()
+    val auth = remember { SupabaseAuth() }
+    val sessionStore = remember { SecureSessionStore(context) }
+    val entries by database.wasteEntryDao().observeAll(accountId).collectAsState(initial = emptyList())
+    LaunchedEffect(database, accountId, isLoggedIn) {
+        localDataReady = false
+        if (isLoggedIn && accountId.isNotBlank()) {
+            migrateLegacyData(database, legacyPreferences, preferences, accountId)
+            localDataReady = true
         }
-    } }
-    LaunchedEffect(entries.toList()) {
-        preferences.edit().putString("entries", entries.joinToString("\n") { "${it.category}|${it.weight}|${it.location.replace("|", " ").replace("\n", " ")}" }).apply()
+    }
+    LaunchedEffect(auth, sessionStore) {
+        val saved = sessionStore.load()
+        if (saved != null) {
+            val current = if (saved.expiresAtEpochSeconds > System.currentTimeMillis() / 1000 + 60) saved else auth.refresh(saved.refreshToken)
+            if (current != null) {
+                sessionStore.save(current)
+                accountEmail = current.email
+                accountId = current.userId
+                isLoggedIn = true
+            } else sessionStore.clear()
+        }
+        checkingSession = false
     }
     MaterialTheme {
         if (!isLoggedIn) {
-            LoginScreen { isLoggedIn = true }
+            if (checkingSession) {
+                Column(Modifier.fillMaxSize().background(Color.White), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Eco-Cycle", color = Forest, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text("Memeriksa sesi akun…", color = Muted, fontSize = 13.sp)
+                }
+            } else LoginScreen(
+                feedback = authFeedback,
+                busy = authBusy,
+                onSubmit = { email, password, createAccount ->
+                    scope.launch {
+                        authBusy = true
+                        authFeedback = null
+                        try {
+                            when (val outcome = if (createAccount) auth.signUp(email, password) else auth.signIn(email, password)) {
+                                is AuthOutcome.SignedIn -> runCatching { sessionStore.save(outcome.session) }
+                                    .onSuccess { accountEmail = outcome.session.email; accountId = outcome.session.userId; isLoggedIn = true }
+                                    .onFailure { authFeedback = "Login berhasil, tapi sesi aman gagal disimpan. Coba lagi." }
+                                AuthOutcome.EmailConfirmationRequired -> authFeedback = "Cek email lo untuk konfirmasi akun, lalu masuk lagi."
+                                is AuthOutcome.Failed -> authFeedback = outcome.message
+                            }
+                        } finally {
+                            authBusy = false
+                        }
+                    }
+                },
+                onResetPassword = { email ->
+                    scope.launch {
+                        authBusy = true
+                        authFeedback = null
+                        try {
+                            runCatching { auth.sendPasswordReset(email) }
+                                .onSuccess { authFeedback = "Kalau email terdaftar, tautan reset akan dikirim." }
+                                .onFailure { authFeedback = it.message ?: "Gagal mengirim tautan reset." }
+                        } finally {
+                            authBusy = false
+                        }
+                    }
+                },
+            )
+            return@MaterialTheme
+        }
+        if (!localDataReady) {
+            Column(Modifier.fillMaxSize().background(Color.White), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Eco-Cycle", color = Forest, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("Menyiapkan data akun…", color = Muted, fontSize = 13.sp)
+            }
             return@MaterialTheme
         }
         Scaffold(
@@ -115,16 +182,63 @@ private fun BebasSampahApp() {
         ) { padding ->
             when (selectedTab) {
                 0 -> Dashboard(Modifier.padding(padding))
-                1 -> ScheduleScreen(Modifier.padding(padding))
-                2 -> DataScreen(entries, onAdd = { showAddForm = true }, onEdit = { index -> if (index <= -2) entries.removeAt(-index - 2) else editingEntry = index }, modifier = Modifier.padding(padding))
+                1 -> ScheduleScreen(database, accountId, Modifier.padding(padding))
+                2 -> DataScreen(entries, onAdd = { showAddForm = true }, onEdit = { editingEntry = it }, onDelete = { entry -> scope.launch { database.wasteEntryDao().delete(entry) } }, modifier = Modifier.padding(padding))
                 3 -> ReportScreen(entries, Modifier.padding(padding))
-                else -> ProfileScreen(preferences, onCustomize = { customize = true }, Modifier.padding(padding))
+                else -> ProfileScreen(preferences, accountEmail, onCustomize = { customize = true }, onSignOut = {
+                    val savedSession = sessionStore.load()
+                    sessionStore.clear()
+                    accountEmail = ""
+                    accountId = ""
+                    isLoggedIn = false
+                    localDataReady = false
+                    selectedTab = 0
+                    if (savedSession != null) scope.launch { runCatching { auth.signOut(savedSession) } }
+                }, modifier = Modifier.padding(padding))
             }
         }
-        if (showAddForm) AddWasteDialog(onDismiss = { showAddForm = false }, onSave = { entry -> entries.add(entry); showAddForm = false; selectedTab = 2 })
-        if (editingEntry in entries.indices) AddWasteDialog(initial = entries[editingEntry], title = "Edit data sampah", onDismiss = { editingEntry = -1 }, onSave = { entries[editingEntry] = it; editingEntry = -1 })
+        if (showAddForm) AddWasteDialog(ownerId = accountId, onDismiss = { showAddForm = false }, onSave = { entry -> scope.launch { database.wasteEntryDao().insert(entry) }; showAddForm = false; selectedTab = 2 })
+        editingEntry?.let { entry -> AddWasteDialog(ownerId = accountId, initial = entry, title = "Edit data sampah", onDismiss = { editingEntry = null }, onSave = { updated -> scope.launch { database.wasteEntryDao().update(updated) }; editingEntry = null }) }
         if (customize) CustomizationDialog(preferences) { customize = false }
     }
+}
+
+private suspend fun migrateLegacyData(
+    database: EcoCycleDatabase,
+    legacyPreferences: android.content.SharedPreferences,
+    profilePreferences: android.content.SharedPreferences,
+    ownerId: String,
+) {
+    if (legacyPreferences.getBoolean("room_migrated_v1", false)) return
+
+    if (database.wasteEntryDao().count(ownerId) == 0) {
+        val oldEntries = legacyPreferences.getString("entries", "").orEmpty().split("\n").mapNotNull { row ->
+            val fields = row.split("|", limit = 3)
+            if (fields.size == 3 && fields[1].toDoubleOrNull() != null) WasteEntry(fields[0], fields[1], fields[2], ownerId) else null
+        }
+        oldEntries.forEach { database.wasteEntryDao().insert(it) }
+    }
+
+    if (database.pickupDao().count(ownerId) == 0) {
+        val savedPickups = legacyPreferences.getString("pickups", null)
+        val oldPickups = savedPickups.orEmpty().split("\n").mapNotNull { row ->
+            val fields = row.split("|", limit = 6)
+            if (fields.size == 6) Pickup(fields[0], fields[1], fields[2], fields[3], fields[4], fields[5], ownerId) else null
+        }
+        val initialPickups = oldPickups.ifEmpty {
+            listOf(
+                Pickup("Bank Sampah RW 05", "Jl. Melati, Pondok Aren", "30 November 2026", "09.15", "Organik · 35 kg", "Selesai", ownerId),
+                Pickup("Perumahan Graha Raya", "Blok C, Pondok Aren", "30 November 2026", "11.00", "Kertas · 18 kg", "Pending", ownerId),
+                Pickup("TPS Melati", "Pondok Aren", "1 Desember 2026", "10.00", "Penjemputan terjadwal", "Terjadwal", ownerId),
+            )
+        }
+        database.pickupDao().insertAll(initialPickups)
+    }
+
+    listOf("profile_name", "profile_email", "profile_phone", "profile_area", "target").forEach { key ->
+        legacyPreferences.getString(key, null)?.let { profilePreferences.edit().putString(key, it).apply() }
+    }
+    legacyPreferences.edit().putBoolean("room_migrated_v1", true).apply()
 }
 
 @Composable
@@ -145,30 +259,48 @@ private fun SimpleFeatureScreen(title: String, subtitle: String, primary: String
 }
 
 @Composable
-private fun LoginScreen(onLogin: () -> Unit) {
-    var username by remember { mutableStateOf("") }
+private fun LoginScreen(
+    feedback: String?,
+    busy: Boolean,
+    onSubmit: (String, String, Boolean) -> Unit,
+    onResetPassword: (String) -> Unit,
+) {
+    var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var help by remember { mutableStateOf(false) }
+    var createAccount by remember { mutableStateOf(false) }
+    var validationMessage by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().background(Color.White).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.Center) {
         Text("♻  Eco-Cycle", color = Forest, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(44.dp))
-        Text("Selamat datang\nkembali.", color = Ink, fontSize = 34.sp, lineHeight = 39.sp, fontWeight = FontWeight.Bold)
+        Text(if (createAccount) "Buat akun\nEco-Cycle." else "Selamat datang\nkembali.", color = Ink, fontSize = 34.sp, lineHeight = 39.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
-        Text("Masuk untuk memulai tugas dan mencatat setiap langkah baik Anda.", color = Muted, fontSize = 14.sp)
+        Text(if (createAccount) "Daftar dengan email untuk mulai memakai Eco-Cycle." else "Masuk dengan akun Eco-Cycle Anda.", color = Muted, fontSize = 14.sp)
         Spacer(Modifier.height(28.dp))
-        OutlinedTextField(username, { username = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Email / username") }, singleLine = true)
+        OutlinedTextField(email, { email = it.trim(); validationMessage = null }, modifier = Modifier.fillMaxWidth(), label = { Text("Email") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
         Spacer(Modifier.height(12.dp))
-        OutlinedTextField(password, { password = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Kata sandi") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-        TextButton(onClick = { help = true }, modifier = Modifier.align(Alignment.End)) { Text("Lupa kata sandi?", color = Forest) }
-        Button(onClick = onLogin, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text("Masuk") }
+        OutlinedTextField(password, { password = it; validationMessage = null }, modifier = Modifier.fillMaxWidth(), label = { Text("Kata sandi") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+        TextButton(enabled = !busy, onClick = {
+            if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) validationMessage = "Isi email yang valid untuk reset kata sandi."
+            else onResetPassword(email)
+        }, modifier = Modifier.align(Alignment.End)) { Text("Lupa kata sandi?", color = Forest) }
+        (validationMessage ?: feedback)?.let { Text(it, color = Color(0xFFB3261E), fontSize = 12.sp, modifier = Modifier.padding(bottom = 10.dp)) }
+        Button(enabled = !busy, onClick = {
+            when {
+                !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches() -> validationMessage = "Isi email yang valid dulu ya."
+                password.length < 8 -> validationMessage = "Kata sandi minimal 8 karakter."
+                else -> onSubmit(email, password, createAccount)
+            }
+        }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text(if (busy) "Tunggu sebentar…" else if (createAccount) "Buat akun" else "Masuk") }
+        TextButton(enabled = !busy, onClick = { createAccount = !createAccount; validationMessage = null }) {
+            Text(if (createAccount) "Sudah punya akun? Masuk" else "Belum punya akun? Daftar", color = Forest)
+        }
         Spacer(Modifier.height(18.dp))
-        Text("Akses khusus petugas terdaftar", color = Muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+        Text("Akun diverifikasi lewat email", color = Muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
     }
-    if (help) AlertDialog(onDismissRequest = { help = false }, title = { Text("Bantuan masuk") }, text = { Text("Hubungi koordinator untuk bantuan akses akun petugas.") }, confirmButton = { TextButton(onClick = { help = false }) { Text("Mengerti") } })
 }
 
 @Composable
-private fun DataScreen(entries: List<WasteEntry>, onAdd: () -> Unit, onEdit: (Int) -> Unit, modifier: Modifier = Modifier) {
+private fun DataScreen(entries: List<WasteEntry>, onAdd: () -> Unit, onEdit: (WasteEntry) -> Unit, onDelete: (WasteEntry) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 24.dp, vertical = 17.dp)) {
             Text("Data Sampah", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -177,14 +309,14 @@ private fun DataScreen(entries: List<WasteEntry>, onAdd: () -> Unit, onEdit: (In
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(onClick = onAdd, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text("＋  Tambah data") }
             if (entries.isEmpty()) FeatureInfoCard("Belum ada catatan baru", "Tambahkan data pengumpulan untuk mulai mengisi riwayat.")
-            entries.indices.reversed().forEach { i ->
+            entries.forEach { entry ->
                 Surface(color = Color.White, shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                        Text("${entries[i].category} · ${entries[i].weight} kg", color = Ink, fontWeight = FontWeight.SemiBold)
-                        Text("${entries[i].location} · Baru dicatat", color = Muted, fontSize = 12.sp)
+                        Text("${entry.category} · ${entry.weight} kg", color = Ink, fontWeight = FontWeight.SemiBold)
+                        Text("${entry.location} · Baru dicatat", color = Muted, fontSize = 12.sp)
                         Row {
-                            TextButton(onClick = { onEdit(i) }) { Text("Edit", color = Forest) }
-                            TextButton(onClick = { onEdit(-i - 2) }) { Text("Hapus", color = Color(0xFFB3261E)) }
+                            TextButton(onClick = { onEdit(entry) }) { Text("Edit", color = Forest) }
+                            TextButton(onClick = { onDelete(entry) }) { Text("Hapus", color = Color(0xFFB3261E)) }
                         }
                     }
                 }
@@ -196,25 +328,16 @@ private fun DataScreen(entries: List<WasteEntry>, onAdd: () -> Unit, onEdit: (In
 }
 
 @Composable
-private fun ScheduleScreen(modifier: Modifier = Modifier) {
+private fun ScheduleScreen(database: EcoCycleDatabase, ownerId: String, modifier: Modifier = Modifier) {
     var selected by remember { mutableStateOf<Pickup?>(null) }
     var edit by remember { mutableStateOf<Pickup?>(null) }
-    val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("bebas_sampah", android.content.Context.MODE_PRIVATE) }
-    val pickups = remember { mutableStateListOf<Pickup>().apply {
-        val saved = prefs.getString("pickups", null)
-        if (saved.isNullOrBlank()) addAll(listOf(
-        Pickup("Bank Sampah RW 05", "Jl. Melati, Pondok Aren", "30 November 2026", "09.15", "Organik · 35 kg", "Selesai"),
-        Pickup("Perumahan Graha Raya", "Blok C, Pondok Aren", "30 November 2026", "11.00", "Kertas · 18 kg", "Pending"),
-        Pickup("TPS Melati", "Pondok Aren", "1 Desember 2026", "10.00", "Penjemputan terjadwal", "Terjadwal"),
-        )) else saved.split("\n").forEach { row -> val f=row.split("|", limit=6); if(f.size==6) add(Pickup(f[0],f[1],f[2],f[3],f[4],f[5])) }
-    } }
-    LaunchedEffect(pickups.toList()) { prefs.edit().putString("pickups", pickups.joinToString("\n") { listOf(it.place,it.address,it.date,it.time,it.waste,it.status).joinToString("|") }).apply() }
+    val pickups by database.pickupDao().observeAll(ownerId).collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
     Column(modifier.fillMaxSize()) {
         ScreenHeader("Jadwal", "Rencana dan status penjemputan")
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("MINGGU INI · 24–30 NOVEMBER", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-            Button(onClick = { edit = Pickup("", "", "", "", "", "Terjadwal") }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text("＋  Tambah jadwal") }
+            Button(onClick = { edit = Pickup("", "", "", "", "", "Terjadwal", ownerId) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text("＋  Tambah jadwal") }
             pickups.forEach { pickup ->
                 Surface(onClick = { selected = pickup }, color = Color.White, shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -229,7 +352,7 @@ private fun ScheduleScreen(modifier: Modifier = Modifier) {
                         Text(pickup.waste, color = Forest, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                         Row {
                             TextButton(onClick = { edit = pickup }) { Text("Edit") }
-                            TextButton(onClick = { pickups.remove(pickup) }) { Text("Hapus", color = Color(0xFFB3261E)) }
+                            TextButton(onClick = { scope.launch { database.pickupDao().delete(pickup) } }) { Text("Hapus", color = Color(0xFFB3261E)) }
                         }
                     }
                 }
@@ -237,7 +360,7 @@ private fun ScheduleScreen(modifier: Modifier = Modifier) {
         }
     }
     selected?.let { pickup -> AlertDialog(onDismissRequest = { selected = null }, title = { Text(pickup.place) }, text = { Text("${pickup.waste}\n${pickup.date}, ${pickup.time}\nLokasi: ${pickup.address}\nPetugas: Andi Pratama (BS-001)\nStatus: ${pickup.status}") }, confirmButton = { TextButton(onClick = { selected = null }) { Text("Tutup") } }) }
-    edit?.let { old -> PickupEditor(old, onDismiss = { edit = null }, onSave = { value -> val i=pickups.indexOf(old); if(i<0) pickups.add(value) else pickups[i]=value; edit=null }) }
+    edit?.let { old -> PickupEditor(old, onDismiss = { edit = null }, onSave = { value -> scope.launch { if (old.id == 0L) database.pickupDao().insert(value) else database.pickupDao().update(value) }; edit=null }) }
 }
 
 @Composable
@@ -249,7 +372,7 @@ private fun PickupEditor(item: Pickup, onDismiss: () -> Unit, onSave: (Pickup) -
         OutlinedTextField(place,{place=it},label={Text("Lokasi/penjemput")}); OutlinedTextField(address,{address=it},label={Text("Alamat")})
         OutlinedTextField(date,{date=it},label={Text("Tanggal")}); OutlinedTextField(time,{time=it},label={Text("Jam")})
         OutlinedTextField(waste,{waste=it},label={Text("Jenis/berat")}); OutlinedTextField(status,{status=it},label={Text("Status")})
-    } }, confirmButton={TextButton(onClick={if(place.isNotBlank()) onSave(Pickup(place,address,date,time,waste,status))}){Text("Simpan")}}, dismissButton={TextButton(onClick=onDismiss){Text("Batal")}})
+    } }, confirmButton={TextButton(onClick={if(place.isNotBlank()) onSave(Pickup(place,address,date,time,waste,status,item.ownerId,item.id))}){Text("Simpan")}}, dismissButton={TextButton(onClick=onDismiss){Text("Batal")}})
 }
 
 @Composable
@@ -293,7 +416,7 @@ private fun ReportScreen(entries: List<WasteEntry>, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun ProfileScreen(preferences: android.content.SharedPreferences, onCustomize: () -> Unit, modifier: Modifier = Modifier) {
+private fun ProfileScreen(preferences: android.content.SharedPreferences, userEmail: String, onCustomize: () -> Unit, onSignOut: () -> Unit, modifier: Modifier = Modifier) {
     var showContact by remember { mutableStateOf(false) }
     Column(modifier.fillMaxSize()) {
         ScreenHeader("Profil", "Akun & wilayah kerja")
@@ -309,7 +432,7 @@ private fun ProfileScreen(preferences: android.content.SharedPreferences, onCust
                     Text("⌖  Pondok Aren", color = Muted, fontSize = 12.sp)
                 }
             }
-            FeatureInfoCard("Informasi kontak", "${preferences.getString("profile_email", "petugas@example.org")}\n${preferences.getString("profile_phone", "000-0000-0000")}\n${preferences.getString("profile_area", "Wilayah contoh")}")
+            FeatureInfoCard("Informasi kontak", "${preferences.getString("profile_email", userEmail) ?: userEmail}\n${preferences.getString("profile_phone", "000-0000-0000")}\n${preferences.getString("profile_area", "Wilayah contoh")}")
             Button(onClick = onCustomize, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text("Edit profil & tampilan") }
             Surface(color = Color.White, shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
                 Column(Modifier.fillMaxWidth()) {
@@ -318,6 +441,7 @@ private fun ProfileScreen(preferences: android.content.SharedPreferences, onCust
                     }
                 }
             }
+            TextButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Keluar dari akun", color = Color(0xFFB3261E)) }
             Text("Eco-Cycle · Versi 1.0.0", color = Muted, fontSize = 11.sp)
         }
     }
@@ -343,7 +467,7 @@ private fun CustomizationDialog(preferences: android.content.SharedPreferences, 
 }
 
 @Composable
-private fun AddWasteDialog(initial: WasteEntry? = null, title: String = "Tambah data sampah", onDismiss: () -> Unit, onSave: (WasteEntry) -> Unit) {
+private fun AddWasteDialog(ownerId: String, initial: WasteEntry? = null, title: String = "Tambah data sampah", onDismiss: () -> Unit, onSave: (WasteEntry) -> Unit) {
     var category by remember { mutableStateOf(initial?.category ?: "Organik") }
     var weight by remember { mutableStateOf(initial?.weight ?: "") }
     var location by remember { mutableStateOf(initial?.location ?: "") }
@@ -361,7 +485,7 @@ private fun AddWasteDialog(initial: WasteEntry? = null, title: String = "Tambah 
             OutlinedTextField(location, { location = it }, label = { Text("Lokasi") }, singleLine = true)
             if (error) Text("Isi berat angka dan lokasi dulu ya.", color = Color(0xFFB3261E), fontSize = 12.sp)
         }
-    }, confirmButton = { TextButton(onClick = { if ((weight.toDoubleOrNull() ?: 0.0) > 0 && location.isNotBlank()) onSave(WasteEntry(category, weight, location)) else error = true }) { Text("Simpan", color = Forest) } }, dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } })
+    }, confirmButton = { TextButton(onClick = { if ((weight.toDoubleOrNull() ?: 0.0) > 0 && location.isNotBlank()) onSave(WasteEntry(category, weight, location, ownerId, initial?.id ?: 0)) else error = true }) { Text("Simpan", color = Forest) } }, dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } })
 }
 
 @Composable

@@ -20,3 +20,5 @@
 - Jangan membuka atau menjalankan emulator otomatis saat task selesai; user akan cek/run sendiri.
 - Scope customizable berarti CRUD layar yang relevan dan preferensi aplikasi tersimpan lokal; update jobdesk dan roadmap agent setiap perubahan scope.
 - Nama resmi aplikasi/project: Eco-Cycle. Gunakan nama ini di UI dan dokumen; nama package Android lama dipertahankan kecuali ada permintaan migrasi teknis.
+- Keputusan auth: login online memakai Supabase email/password; jangan simpan URL atau key project di repo. Catatan/jadwal Room tetap lokal per akun sampai fitur sinkronisasi dibuat.
+- Live auth belum tervalidasi karena koneksi project Supabase belum dikonfigurasi; build tanpa config harus menolak login dengan pesan jelas, bukan login palsu.

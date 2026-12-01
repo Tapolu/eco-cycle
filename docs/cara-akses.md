@@ -32,7 +32,7 @@ Kalau `adb` belum dikenali, pakai alamat lengkap:
 <lokasi-android-sdk>/platform-tools/adb shell monkey -p id.bebassampah.app 1
 ```
 
-APK hasil build bisa dipasang manual dari `app/build/outputs/apk/debug/app-debug.apk`. Nama aplikasi di emulator adalah **Eco-Cycle**. Login saat ini masih prototype: tombol masuk belum memeriksa akun.
+APK hasil build bisa dipasang manual dari `app/build/outputs/apk/debug/app-debug.apk`. Nama aplikasi di emulator adalah **Eco-Cycle**. APK rilis `v0.1.0` masih memakai login demo; source terbaru perlu konfigurasi Supabase sebelum login online bisa dipakai. Ikuti [panduan login online](login-online.md).
 
 ## Bagikan ke pengguna lain
 
@@ -41,7 +41,7 @@ Cara termudah untuk pengguna lain:
 1. Buka [halaman rilis Eco-Cycle](https://github.com/Tapolu/eco-cycle/releases).
 2. Pilih rilis terbaru bertanda **uji coba**, lalu unduh `app-debug.apk` ke perangkat Android.
 3. Buka file APK. Jika diminta, izinkan browser atau aplikasi File memasang aplikasi dari sumber ini.
-4. Selesaikan pemasangan, lalu buka **Eco-Cycle**. Login masih demo; tekan **Masuk** untuk lanjut.
+4. Selesaikan pemasangan, lalu buka **Eco-Cycle**. APK rilis `v0.1.0` masih prototype login demo.
 
 Ini versi uji coba, bukan versi Play Store. File APK juga bisa diambil dari **Actions → Android build → artifact `eco-cycle-debug-apk`** setelah workflow selesai sukses. Pengguna yang ingin build sendiri dapat clone repo publik lalu menjalankan `./gradlew assembleDebug`.
 

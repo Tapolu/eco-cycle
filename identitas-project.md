@@ -12,6 +12,7 @@
 - Jaga repo publik, source, lisensi, dan dokumentasi open-source tetap sinkron.
 - Lanjutkan UI dan alur Eco-Cycle berdasarkan Figma.
 - Benahi penyimpanan lokal dan cek kualitas setiap milestone.
-- Rancang autentikasi sungguhan serta sinkronisasi multi-pengguna.
+- Konfigurasi dan QC autentikasi Supabase; URL dan publishable key project belum terpasang.
+- Rancang sinkronisasi multi-pengguna setelah login online tervalidasi.
 - Rapikan privasi, aksesibilitas, error state, dan panduan rilis.
 - Catat progress, keputusan, dan hasil kerja di file project.
