@@ -24,4 +24,13 @@
 - [Selesai] Laporan ringkasan yang menghitung catatan lokal
 - [Selesai] Profil petugas dan bantuan
 - [Perlu iterasi] Ganti data contoh Figma dengan backend/API nyata bila tersedia
+- [Aktif] Buat catatan sampah dapat diedit dan dihapus
+- [Aktif] Buat profil serta preferensi tampilan dapat diedit dan tersimpan
+- [Selesai] Catatan sampah dapat ditambah, diedit, dihapus, dan tersimpan di perangkat
+- [Selesai] Profil, kontak, wilayah, dan target mingguan dapat dikustomisasi
+- [Selesai] Jadwal dapat ditambah, diedit, dihapus, dan tersimpan di perangkat
+- [Selesai] Data contoh jadwal dapat diubah pengguna
+- [QC] assembleDebug berhasil; emulator tidak dijalankan sesuai permintaan
+- [Batasan] Data lokal per perangkat; akun bersama/backend belum tersedia
+- [Aturan] Build saja; jangan nyalakan/jalankan emulator otomatis
 - [Setiap milestone] QC build dan cek tampilan sebelum dinyatakan selesai

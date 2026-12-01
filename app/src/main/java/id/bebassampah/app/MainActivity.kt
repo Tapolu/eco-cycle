@@ -79,6 +79,8 @@ private fun BebasSampahApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
     var isLoggedIn by remember { mutableStateOf(false) }
     var showAddForm by remember { mutableStateOf(false) }
+    var editingEntry by remember { mutableStateOf(-1) }
+    var customize by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val preferences = remember { context.getSharedPreferences("bebas_sampah", android.content.Context.MODE_PRIVATE) }
     val entries = remember { mutableStateListOf<WasteEntry>().apply {
@@ -114,12 +116,14 @@ private fun BebasSampahApp() {
             when (selectedTab) {
                 0 -> Dashboard(Modifier.padding(padding))
                 1 -> ScheduleScreen(Modifier.padding(padding))
-                2 -> DataScreen(entries, onAdd = { showAddForm = true }, modifier = Modifier.padding(padding))
+                2 -> DataScreen(entries, onAdd = { showAddForm = true }, onEdit = { index -> if (index <= -2) entries.removeAt(-index - 2) else editingEntry = index }, modifier = Modifier.padding(padding))
                 3 -> ReportScreen(entries, Modifier.padding(padding))
-                else -> ProfileScreen(Modifier.padding(padding))
+                else -> ProfileScreen(preferences, onCustomize = { customize = true }, Modifier.padding(padding))
             }
         }
         if (showAddForm) AddWasteDialog(onDismiss = { showAddForm = false }, onSave = { entry -> entries.add(entry); showAddForm = false; selectedTab = 2 })
+        if (editingEntry in entries.indices) AddWasteDialog(initial = entries[editingEntry], title = "Edit data sampah", onDismiss = { editingEntry = -1 }, onSave = { entries[editingEntry] = it; editingEntry = -1 })
+        if (customize) CustomizationDialog(preferences) { customize = false }
     }
 }
 
@@ -164,7 +168,7 @@ private fun LoginScreen(onLogin: () -> Unit) {
 }
 
 @Composable
-private fun DataScreen(entries: List<WasteEntry>, onAdd: () -> Unit, modifier: Modifier = Modifier) {
+private fun DataScreen(entries: List<WasteEntry>, onAdd: () -> Unit, onEdit: (Int) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 24.dp, vertical = 17.dp)) {
             Text("Data Sampah", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -173,7 +177,18 @@ private fun DataScreen(entries: List<WasteEntry>, onAdd: () -> Unit, modifier: M
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(onClick = onAdd, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text("＋  Tambah data") }
             if (entries.isEmpty()) FeatureInfoCard("Belum ada catatan baru", "Tambahkan data pengumpulan untuk mulai mengisi riwayat.")
-            entries.reversed().forEach { FeatureInfoCard("${it.category} · ${it.weight} kg", "${it.location} · Baru dicatat") }
+            entries.indices.reversed().forEach { i ->
+                Surface(color = Color.White, shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                        Text("${entries[i].category} · ${entries[i].weight} kg", color = Ink, fontWeight = FontWeight.SemiBold)
+                        Text("${entries[i].location} · Baru dicatat", color = Muted, fontSize = 12.sp)
+                        Row {
+                            TextButton(onClick = { onEdit(i) }) { Text("Edit", color = Forest) }
+                            TextButton(onClick = { onEdit(-i - 2) }) { Text("Hapus", color = Color(0xFFB3261E)) }
+                        }
+                    }
+                }
+            }
             FeatureInfoCard("Contoh · Organik 35 kg", "TPS Melati · Selesai · 30 Nov 2026")
             FeatureInfoCard("Contoh · Kertas 18 kg", "Graha Raya · Pending · 30 Nov 2026")
         }
@@ -183,15 +198,23 @@ private fun DataScreen(entries: List<WasteEntry>, onAdd: () -> Unit, modifier: M
 @Composable
 private fun ScheduleScreen(modifier: Modifier = Modifier) {
     var selected by remember { mutableStateOf<Pickup?>(null) }
-    val pickups = listOf(
+    var edit by remember { mutableStateOf<Pickup?>(null) }
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("bebas_sampah", android.content.Context.MODE_PRIVATE) }
+    val pickups = remember { mutableStateListOf<Pickup>().apply {
+        val saved = prefs.getString("pickups", null)
+        if (saved.isNullOrBlank()) addAll(listOf(
         Pickup("Bank Sampah RW 05", "Jl. Melati, Pondok Aren", "30 November 2026", "09.15", "Organik · 35 kg", "Selesai"),
         Pickup("Perumahan Graha Raya", "Blok C, Pondok Aren", "30 November 2026", "11.00", "Kertas · 18 kg", "Pending"),
         Pickup("TPS Melati", "Pondok Aren", "1 Desember 2026", "10.00", "Penjemputan terjadwal", "Terjadwal"),
-    )
+        )) else saved.split("\n").forEach { row -> val f=row.split("|", limit=6); if(f.size==6) add(Pickup(f[0],f[1],f[2],f[3],f[4],f[5])) }
+    } }
+    LaunchedEffect(pickups.size) { prefs.edit().putString("pickups", pickups.joinToString("\n") { listOf(it.place,it.address,it.date,it.time,it.waste,it.status).joinToString("|") }).apply() }
     Column(modifier.fillMaxSize()) {
         ScreenHeader("Jadwal", "Rencana dan status penjemputan")
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("MINGGU INI · 24–30 NOVEMBER", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Button(onClick = { edit = Pickup("", "", "", "", "", "Terjadwal") }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text("＋  Tambah jadwal") }
             pickups.forEach { pickup ->
                 Surface(onClick = { selected = pickup }, color = Color.White, shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -204,12 +227,29 @@ private fun ScheduleScreen(modifier: Modifier = Modifier) {
                         Text("${pickup.time} · ${pickup.address}", color = Muted, fontSize = 12.sp)
                         Spacer(Modifier.height(8.dp))
                         Text(pickup.waste, color = Forest, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Row {
+                            TextButton(onClick = { edit = pickup }) { Text("Edit") }
+                            TextButton(onClick = { pickups.remove(pickup) }) { Text("Hapus", color = Color(0xFFB3261E)) }
+                        }
                     }
                 }
             }
         }
     }
     selected?.let { pickup -> AlertDialog(onDismissRequest = { selected = null }, title = { Text(pickup.place) }, text = { Text("${pickup.waste}\n${pickup.date}, ${pickup.time}\nLokasi: ${pickup.address}\nPetugas: Andi Pratama (BS-001)\nStatus: ${pickup.status}") }, confirmButton = { TextButton(onClick = { selected = null }) { Text("Tutup") } }) }
+    edit?.let { old -> PickupEditor(old, onDismiss = { edit = null }, onSave = { value -> val i=pickups.indexOf(old); if(i<0) pickups.add(value) else pickups[i]=value; edit=null }) }
+}
+
+@Composable
+private fun PickupEditor(item: Pickup, onDismiss: () -> Unit, onSave: (Pickup) -> Unit) {
+    var place by remember { mutableStateOf(item.place) }; var address by remember { mutableStateOf(item.address) }
+    var date by remember { mutableStateOf(item.date) }; var time by remember { mutableStateOf(item.time) }
+    var waste by remember { mutableStateOf(item.waste) }; var status by remember { mutableStateOf(item.status) }
+    AlertDialog(onDismissRequest=onDismiss, title={Text("Atur jadwal")}, text={ Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement=Arrangement.spacedBy(6.dp)) {
+        OutlinedTextField(place,{place=it},label={Text("Lokasi/penjemput")}); OutlinedTextField(address,{address=it},label={Text("Alamat")})
+        OutlinedTextField(date,{date=it},label={Text("Tanggal")}); OutlinedTextField(time,{time=it},label={Text("Jam")})
+        OutlinedTextField(waste,{waste=it},label={Text("Jenis/berat")}); OutlinedTextField(status,{status=it},label={Text("Status")})
+    } }, confirmButton={TextButton(onClick={if(place.isNotBlank()) onSave(Pickup(place,address,date,time,waste,status))}){Text("Simpan")}}, dismissButton={TextButton(onClick=onDismiss){Text("Batal")}})
 }
 
 @Composable
@@ -253,7 +293,7 @@ private fun ReportScreen(entries: List<WasteEntry>, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun ProfileScreen(modifier: Modifier = Modifier) {
+private fun ProfileScreen(preferences: android.content.SharedPreferences, onCustomize: () -> Unit, modifier: Modifier = Modifier) {
     var showContact by remember { mutableStateOf(false) }
     Column(modifier.fillMaxSize()) {
         ScreenHeader("Profil", "Akun & wilayah kerja")
@@ -262,14 +302,15 @@ private fun ProfileScreen(modifier: Modifier = Modifier) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.size(72.dp).clip(CircleShape).background(Sage), contentAlignment = Alignment.Center) { Text("AP", color = Forest, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
                     Spacer(Modifier.height(10.dp))
-                    Text("Andi Pratama", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(preferences.getString("profile_name", "Andi Pratama") ?: "Andi Pratama", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     StatusPill("Petugas aktif")
                     Spacer(Modifier.height(5.dp))
                     Text("ID Petugas · BS-001", color = Muted, fontSize = 12.sp)
                     Text("⌖  Pondok Aren", color = Muted, fontSize = 12.sp)
                 }
             }
-            FeatureInfoCard("Informasi kontak", "andi.pratama@bebassampah.id\n0812-3456-7890\nPondok Aren, Tangerang Selatan")
+            FeatureInfoCard("Informasi kontak", "${preferences.getString("profile_email", "andi.pratama@bebassampah.id")}\n${preferences.getString("profile_phone", "0812-3456-7890")}\n${preferences.getString("profile_area", "Pondok Aren, Tangerang Selatan")}")
+            Button(onClick = onCustomize, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text("Edit profil & tampilan") }
             Surface(color = Color.White, shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
                 Column(Modifier.fillMaxWidth()) {
                     listOf("Pengaturan akun", "Notifikasi", "Bantuan & dukungan").forEach { label ->
@@ -284,13 +325,31 @@ private fun ProfileScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun AddWasteDialog(onDismiss: () -> Unit, onSave: (WasteEntry) -> Unit) {
-    var category by remember { mutableStateOf("Organik") }
-    var weight by remember { mutableStateOf("") }
-    var location by remember { mutableStateOf("") }
+private fun CustomizationDialog(preferences: android.content.SharedPreferences, onDismiss: () -> Unit) {
+    var name by remember { mutableStateOf(preferences.getString("profile_name", "Andi Pratama") ?: "") }
+    var email by remember { mutableStateOf(preferences.getString("profile_email", "andi.pratama@bebassampah.id") ?: "") }
+    var phone by remember { mutableStateOf(preferences.getString("profile_phone", "0812-3456-7890") ?: "") }
+    var area by remember { mutableStateOf(preferences.getString("profile_area", "Pondok Aren, Tangerang Selatan") ?: "") }
+    var weeklyTarget by remember { mutableStateOf(preferences.getString("target", "1000") ?: "1000") }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("Profil & kustomisasi") }, text = {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(name, { name = it }, label = { Text("Nama") }, singleLine = true)
+            OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true)
+            OutlinedTextField(phone, { phone = it }, label = { Text("Telepon") }, singleLine = true)
+            OutlinedTextField(area, { area = it }, label = { Text("Wilayah") }, singleLine = true)
+            OutlinedTextField(weeklyTarget, { weeklyTarget = it }, label = { Text("Target mingguan (kg)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        }
+    }, confirmButton = { TextButton(onClick = { preferences.edit().putString("profile_name", name).putString("profile_email", email).putString("profile_phone", phone).putString("profile_area", area).putString("target", weeklyTarget).apply(); onDismiss() }) { Text("Simpan", color = Forest) } }, dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } })
+}
+
+@Composable
+private fun AddWasteDialog(initial: WasteEntry? = null, title: String = "Tambah data sampah", onDismiss: () -> Unit, onSave: (WasteEntry) -> Unit) {
+    var category by remember { mutableStateOf(initial?.category ?: "Organik") }
+    var weight by remember { mutableStateOf(initial?.weight ?: "") }
+    var location by remember { mutableStateOf(initial?.location ?: "") }
     var expanded by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("Tambah data sampah") }, text = {
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(title) }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Box {
                 androidx.compose.material3.OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) { Text("Kategori: $category") }
