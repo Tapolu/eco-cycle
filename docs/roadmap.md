@@ -1,0 +1,20 @@
+# Eco-Cycle Roadmap
+
+Eco-Cycle is an early Android prototype. The phases below describe the path to a dependable release.
+
+## Done in prototype
+
+- Compose app shell and five-tab navigation.
+- Local create/edit/delete for waste entries and pickup schedules.
+- Editable profile fields and weekly target.
+- Basic summary screens and documentation.
+
+## Next phases
+
+1. Add tests for validation, editing, deletion, and local persistence.
+2. Replace demo sign-in with real authentication and secure session handling.
+3. Add a backend and account-scoped sync for schedules and waste records.
+4. Add privacy controls, export, error/loading/empty states, and accessibility checks.
+5. Complete device checks and publish versioned APK releases with checksums and notes.
+
+Do not describe a phase as complete until its acceptance checks have been run and recorded.

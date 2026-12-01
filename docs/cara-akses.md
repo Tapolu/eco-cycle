@@ -4,7 +4,7 @@
 
 1. Jalankan Android Studio.
 2. Pilih **Open**.
-3. Pilih folder `/Users/user/Documents/aplikasi-sampah`.
+3. Pilih folder hasil checkout project Eco-Cycle.
 4. Tunggu proses sync selesai.
 5. Pilih emulator **Medium_Phone** di menu perangkat. Kalau belum terlihat, buka **Tools → Device Manager**, lalu tekan tombol ▶ di samping Medium_Phone.
 6. Tunggu sampai layar Android selesai menyala dan membuka home screen.
@@ -29,7 +29,7 @@ adb shell monkey -p id.bebassampah.app 1
 Kalau `adb` belum dikenali, pakai alamat lengkap:
 
 ```bash
-/Users/user/Library/Android/sdk/platform-tools/adb shell monkey -p id.bebassampah.app 1
+<lokasi-android-sdk>/platform-tools/adb shell monkey -p id.bebassampah.app 1
 ```
 
 APK hasil build bisa dipasang manual dari `app/build/outputs/apk/debug/app-debug.apk`. Nama aplikasi di emulator adalah **Eco-Cycle**. Login saat ini masih prototype: tombol masuk belum memeriksa akun.
@@ -42,14 +42,13 @@ APK hasil build bisa dipasang manual dari `app/build/outputs/apk/debug/app-debug
 4. Pilih emulator tersebut di dropdown perangkat Android Studio dan tekan **Run ▶**.
 5. Jika masih kosong, tutup lalu buka lagi Device Manager dan cek `adb devices` dari Terminal.
 
-Saat panduan ini diperbarui, emulator `Medium_Phone` dinyalakan dan aplikasi berhasil dipasang serta dibuka.
+Pilih emulator yang tersedia di Android Studio Device Manager; nama emulator bisa berbeda di tiap komputer.
 
 ## Toolchain lokal
 
-- Android Studio: terpasang di `/Applications/Android Studio.app`.
-- Android SDK: `/Users/user/Library/Android/sdk`.
-- ADB: `/Users/user/Library/Android/sdk/platform-tools/adb`.
-- Java build: JBR bawaan Android Studio di `/Applications/Android Studio.app/Contents/jbr/Contents/Home`.
+- Android Studio: gunakan versi yang kompatibel dengan Android Gradle Plugin project.
+- Android SDK dan ADB: gunakan SDK yang dipasang lewat Android Studio; ADB ada di folder `platform-tools`.
+- Java build: gunakan JBR bawaan Android Studio.
 - Detail versi ada di [dependency.md](dependency.md).
 
 ## Menjalankan helper

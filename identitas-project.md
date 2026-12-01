@@ -2,7 +2,8 @@
 
 - Nama project/aplikasi: Eco-Cycle
 - Nama lama: Aplikasi Sampah
-- Root project: `/Users/user/Documents/aplikasi-sampah`
+- Root project lokal: folder checkout Eco-Cycle
+- Repo publik: `https://github.com/Tapolu/eco-cycle` (sedang disiapkan)
 - Tujuan utama: membangun aplikasi Android berdasarkan UI yang tersedia di Figma project `untitled`.
 - Status: fondasi Android siap dan kompatibel dengan Android Studio; implementasi fitur Figma masih berjalan.
 

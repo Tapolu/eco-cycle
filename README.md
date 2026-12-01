@@ -1,22 +1,48 @@
-# Eco-Cycle Android
+# Eco-Cycle
 
-Eco-Cycle adalah aplikasi Android pengelolaan sampah untuk petugas lapangan, berdasarkan UI Figma `Untitled`.
+Eco-Cycle adalah aplikasi Android untuk membantu petugas mencatat pengumpulan sampah dan mengelola jadwal. Project ini dibuat dengan Kotlin dan Jetpack Compose.
 
-## Mulai cepat
+> Status: prototipe open-source. Data saat ini disimpan lokal di perangkat. Login demo belum mengautentikasi akun dan belum ada server/backend.
 
-1. Baca [docs/cara-akses.md](docs/cara-akses.md).
-2. Buka folder ini lewat Android Studio.
-3. Baca [docs/workflow-agents.md](docs/workflow-agents.md) sebelum membagi task.
-4. Ikuti status di [progress-track.md](progress-track.md).
+## Coba aplikasinya
 
-Untuk melihat task ini mudah di Codex, chat sudah dipin di sidebar dengan nama **Eco-Cycle — Implementasi Android**.
+1. Unduh APK terbaru dari bagian **Releases** di GitHub.
+2. Pindahkan APK ke perangkat Android.
+3. Buka APK dan ikuti prompt Android untuk memasang aplikasi dari sumber yang diunduh.
+4. Buka **Eco-Cycle**. Login saat ini hanya demo; tekan **Masuk** untuk lanjut.
 
-## Struktur
+Untuk build dari source, ikuti [docs/cara-akses.md](docs/cara-akses.md).
 
-- `agents/` — instruksi dan ruang kerja tiap agent.
-- `worktrees/` — checkout Git terpisah per agent.
-- `docs/` — panduan penggunaan, dependency, dan arsitektur kerja.
-- `automation/` — helper untuk Android Studio/SDK.
-- `identitas-project.md`, `memo.md`, `skills.md`, `progress-track.md` — dokumen kendali project.
+## Fitur saat ini
 
-Project Android dasar sudah tersedia dan `./gradlew assembleDebug` sudah berhasil.
+- Dashboard dan navigasi Beranda, Jadwal, Data, Laporan, Profil.
+- Tambah/edit/hapus catatan sampah dan jadwal; data disimpan di perangkat.
+- Edit profil dan target mingguan.
+- Laporan ringkas dari catatan lokal.
+
+Jadwal dan beberapa angka masih berupa contoh. Sinkronisasi antarperangkat, login sungguhan, dan backend belum tersedia.
+
+## Build
+
+```bash
+./gradlew assembleDebug
+```
+
+APK debug: `app/build/outputs/apk/debug/app-debug.apk`.
+
+## Dokumen
+
+- [Panduan akses dan tes](docs/cara-akses.md)
+- [Dependency](docs/dependency.md)
+- [Roadmap](docs/roadmap.md)
+- [Panduan kontribusi](CONTRIBUTING.md)
+- [Lisensi](LICENSE)
+- [Catatan keamanan](SECURITY.md)
+
+## Kontribusi
+
+Bug report, ide fitur, dan pull request dipersilakan. Baca `CONTRIBUTING.md` dulu.
+
+## Lisensi
+
+MIT. Lihat [LICENSE](LICENSE).

@@ -12,6 +12,14 @@
 
 ## Task aktif
 
+- [Plan] Open source: lisensi MIT, README pengguna/kontributor, SECURITY, CI build APK, unduhan rilis
+- [Plan] Stabilkan fitur: backend, autentikasi nyata, validasi, tes, privasi, dan dokumentasi deploy
+- [Plan] Repo publik GitHub `Tapolu/eco-cycle`; jangan unggah rahasia atau data pribadi
+
+- [Berjalan] Siapkan dokumentasi open-source, lisensi, CI, dan rilis APK
+- [Berikutnya] Publikasikan repo GitHub public dan sinkronkan source
+- [Berikutnya] Lanjutkan fitur proper: autentikasi sungguhan dan backend multi-user
+
 
 - [Selesai] Dashboard + navigasi lima tab — build berhasil
 - [Selesai] Login prototype dan form input data sampah — build berhasil
