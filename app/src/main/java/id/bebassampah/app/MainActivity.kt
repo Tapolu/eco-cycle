@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
@@ -28,9 +29,18 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,6 +50,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -50,6 +62,7 @@ private val CanvasColor = Color(0xFFF7F9F7)
 private val Ink = Color(0xFF172C22)
 private val Muted = Color(0xFF718078)
 private val Line = Color(0xFFE7ECE8)
+private data class WasteEntry(val category: String, val weight: String, val location: String)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,7 +74,14 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun BebasSampahApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
+    var isLoggedIn by remember { mutableStateOf(false) }
+    var showAddForm by remember { mutableStateOf(false) }
+    val entries = remember { mutableStateListOf<WasteEntry>() }
     MaterialTheme {
+        if (!isLoggedIn) {
+            LoginScreen { isLoggedIn = true }
+            return@MaterialTheme
+        }
         Scaffold(
             containerColor = CanvasColor,
             bottomBar = {
@@ -81,11 +101,12 @@ private fun BebasSampahApp() {
             when (selectedTab) {
                 0 -> Dashboard(Modifier.padding(padding))
                 1 -> SimpleFeatureScreen("Jadwal", "Jemputan terdekat", "Hari ini · 09.15", "TPS Melati, Pondok Aren", "Besok · 10.00", "Bank Sampah RW 05")
-                2 -> SimpleFeatureScreen("Data Sampah", "Catatan terbaru", "Organik · 35 kg", "TPS Melati · Selesai", "Kertas · 18 kg", "Graha Raya · Pending")
+                2 -> DataScreen(entries, onAdd = { showAddForm = true }, modifier = Modifier.padding(padding))
                 3 -> SimpleFeatureScreen("Laporan", "Dampak kerja Anda", "750 kg", "Sampah terkumpul minggu ini", "24 penjemputan", "Target mingguan tercapai 75%")
                 else -> SimpleFeatureScreen("Profil", "Andi Pratama", "Petugas aktif · BS-001", "Wilayah kerja", "Pondok Aren", "Akun & bantuan")
             }
         }
+        if (showAddForm) AddWasteDialog(onDismiss = { showAddForm = false }, onSave = { entry -> entries.add(entry); showAddForm = false; selectedTab = 2 })
     }
 }
 
@@ -104,6 +125,68 @@ private fun SimpleFeatureScreen(title: String, subtitle: String, primary: String
             }
         }
     }
+}
+
+@Composable
+private fun LoginScreen(onLogin: () -> Unit) {
+    var username by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var help by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().background(Color.White).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.Center) {
+        Text("♻  Bebas Sampah", color = Forest, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(44.dp))
+        Text("Selamat datang\nkembali.", color = Ink, fontSize = 34.sp, lineHeight = 39.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(12.dp))
+        Text("Masuk untuk memulai tugas dan mencatat setiap langkah baik Anda.", color = Muted, fontSize = 14.sp)
+        Spacer(Modifier.height(28.dp))
+        OutlinedTextField(username, { username = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Email / username") }, singleLine = true)
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(password, { password = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Kata sandi") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+        TextButton(onClick = { help = true }, modifier = Modifier.align(Alignment.End)) { Text("Lupa kata sandi?", color = Forest) }
+        Button(onClick = onLogin, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text("Masuk") }
+        Spacer(Modifier.height(18.dp))
+        Text("Akses khusus petugas terdaftar", color = Muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+    }
+    if (help) AlertDialog(onDismissRequest = { help = false }, title = { Text("Bantuan masuk") }, text = { Text("Hubungi koordinator untuk bantuan akses akun petugas.") }, confirmButton = { TextButton(onClick = { help = false }) { Text("Mengerti") } })
+}
+
+@Composable
+private fun DataScreen(entries: List<WasteEntry>, onAdd: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 24.dp, vertical = 17.dp)) {
+            Text("Data Sampah", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("Catatan pengumpulan", color = Muted, fontSize = 12.sp)
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(onClick = onAdd, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text("＋  Tambah data") }
+            if (entries.isEmpty()) FeatureInfoCard("Belum ada catatan baru", "Tambahkan data pengumpulan untuk mulai mengisi riwayat.")
+            entries.reversed().forEach { FeatureInfoCard("${it.category} · ${it.weight} kg", "${it.location} · Baru dicatat") }
+            FeatureInfoCard("Contoh · Organik 35 kg", "TPS Melati · Selesai · 30 Nov 2026")
+            FeatureInfoCard("Contoh · Kertas 18 kg", "Graha Raya · Pending · 30 Nov 2026")
+        }
+    }
+}
+
+@Composable
+private fun AddWasteDialog(onDismiss: () -> Unit, onSave: (WasteEntry) -> Unit) {
+    var category by remember { mutableStateOf("Organik") }
+    var weight by remember { mutableStateOf("") }
+    var location by remember { mutableStateOf("") }
+    var expanded by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf(false) }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("Tambah data sampah") }, text = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box {
+                androidx.compose.material3.OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) { Text("Kategori: $category") }
+                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    listOf("Organik", "Plastik", "Kertas", "Logam", "Kaca", "Residu").forEach { type -> DropdownMenuItem(text = { Text(type) }, onClick = { category = type; expanded = false }) }
+                }
+            }
+            OutlinedTextField(weight, { weight = it }, label = { Text("Berat (kg)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+            OutlinedTextField(location, { location = it }, label = { Text("Lokasi") }, singleLine = true)
+            if (error) Text("Isi berat angka dan lokasi dulu ya.", color = Color(0xFFB3261E), fontSize = 12.sp)
+        }
+    }, confirmButton = { TextButton(onClick = { if ((weight.toDoubleOrNull() ?: 0.0) > 0 && location.isNotBlank()) onSave(WasteEntry(category, weight, location)) else error = true }) { Text("Simpan", color = Forest) } }, dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } })
 }
 
 @Composable

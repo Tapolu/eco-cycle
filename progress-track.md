@@ -11,9 +11,10 @@
 
 ## Task aktif
 
-- [Berjalan] Dashboard + navigasi lima tab; konten awal untuk Jadwal/Data/Laporan/Profil — Coder
+- [Selesai] Dashboard + navigasi lima tab — build berhasil
+- [Selesai] Login prototype dan form input data sampah — build berhasil
 - [Berjalan] Audit visual Authentication dan Dashboard — Desainer
 - [Berjalan] Sinkronisasi roadmap dari worktree Dokumenter
-- [Berikutnya] Login interaktif dan input data sampah dengan penyimpanan lokal
+- [Berikutnya] Login sungguhan dan penyimpanan data lokal
 - [Berikutnya] Detail jadwal, riwayat lengkap, laporan dan profil sesuai Figma
 - [Setiap milestone] QC build dan cek tampilan sebelum dinyatakan selesai
