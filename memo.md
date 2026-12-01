@@ -15,3 +15,5 @@
 - Jangan mengulang kesalahan yang sudah tercatat.
 - Jangan memasang dependency/plugin yang tidak relevan atau menjalankan perubahan di luar scope.
 - Sebelum implementasi Android, pastikan akses Figma dan UI acuan sudah terverifikasi.
+- Laporkan milestone besar saat fitur sudah bisa dibuka/dicoba di aplikasi.
+- Bedakan dengan jelas fitur prototipe/data contoh dari fitur yang benar-benar terhubung ke backend.

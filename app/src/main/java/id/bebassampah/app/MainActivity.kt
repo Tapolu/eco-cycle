@@ -3,16 +3,53 @@ package id.bebassampah.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val Forest = Color(0xFF176B45)
+private val Green = Color(0xFF2E8B57)
+private val Sage = Color(0xFFE8F3EC)
+private val CanvasColor = Color(0xFFF7F9F7)
+private val Ink = Color(0xFF172C22)
+private val Muted = Color(0xFF718078)
+private val Line = Color(0xFFE7ECE8)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -23,15 +60,206 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun BebasSampahApp() {
+    var selectedTab by remember { mutableIntStateOf(0) }
     MaterialTheme {
-        Surface(modifier = Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text("Bebas Sampah", style = MaterialTheme.typography.headlineMedium)
-                Text("Fondasi aplikasi siap dikembangkan dari UI Figma.")
+        Scaffold(
+            containerColor = CanvasColor,
+            bottomBar = {
+                NavigationBar(containerColor = Color.White) {
+                    listOf("Beranda", "Jadwal", "Data", "Laporan", "Profil").forEachIndexed { index, label ->
+                        NavigationBarItem(
+                            selected = selectedTab == index,
+                            onClick = { selectedTab = index },
+                            icon = { Text(listOf("⌂", "▦", "▤", "▥", "◉")[index], fontSize = 20.sp) },
+                            label = { Text(label, fontSize = 10.sp) },
+                            colors = NavigationBarItemDefaults.colors(selectedIconColor = Forest, selectedTextColor = Forest, indicatorColor = Sage),
+                        )
+                    }
+                }
+            },
+        ) { padding ->
+            when (selectedTab) {
+                0 -> Dashboard(Modifier.padding(padding))
+                1 -> SimpleFeatureScreen("Jadwal", "Jemputan terdekat", "Hari ini · 09.15", "TPS Melati, Pondok Aren", "Besok · 10.00", "Bank Sampah RW 05")
+                2 -> SimpleFeatureScreen("Data Sampah", "Catatan terbaru", "Organik · 35 kg", "TPS Melati · Selesai", "Kertas · 18 kg", "Graha Raya · Pending")
+                3 -> SimpleFeatureScreen("Laporan", "Dampak kerja Anda", "750 kg", "Sampah terkumpul minggu ini", "24 penjemputan", "Target mingguan tercapai 75%")
+                else -> SimpleFeatureScreen("Profil", "Andi Pratama", "Petugas aktif · BS-001", "Wilayah kerja", "Pondok Aren", "Akun & bantuan")
             }
+        }
+    }
+}
+
+@Composable
+private fun SimpleFeatureScreen(title: String, subtitle: String, primary: String, primaryDetail: String, secondary: String, secondaryDetail: String, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 24.dp, vertical = 17.dp)) {
+            Text(title, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(subtitle, color = Muted, fontSize = 12.sp)
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            FeatureInfoCard(primary, primaryDetail)
+            FeatureInfoCard(secondary, secondaryDetail)
+            if (title == "Jadwal" || title == "Data Sampah") {
+                FeatureInfoCard("Perlu perhatian", "Ada 3 data yang masih menunggu tindak lanjut")
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeatureInfoCard(title: String, detail: String) {
+    Surface(color = Color.White, shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
+        Column(Modifier.fillMaxWidth().padding(18.dp)) {
+            Text(title, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(7.dp))
+            Text(detail, color = Muted, fontSize = 13.sp)
+        }
+    }
+}
+
+@Composable
+private fun Dashboard(modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 24.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column {
+                Text("Selamat pagi, Andi", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(4.dp))
+                Text("⌖  Pondok Aren · Sen, 30 Nov 2026", color = Muted, fontSize = 12.sp)
+            }
+            Box(Modifier.size(40.dp).clip(CircleShape).background(Sage), contentAlignment = Alignment.Center) {
+                Text("♧", color = Forest, fontSize = 20.sp)
+            }
+        }
+
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
+            Spacer(Modifier.height(16.dp))
+            TargetCard()
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MetricCard("Total sampah", "750 kg", "▤", Modifier.weight(1f))
+                MetricCard("Selesai", "24", "✓", Modifier.weight(1f))
+                MetricCard("Pending", "3", "◷", Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(16.dp))
+            SectionTitle("Akses cepat")
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                QuickAction("＋", "Tambah data")
+                QuickAction("↻", "Riwayat")
+                QuickAction("▦", "Lihat jadwal")
+            }
+            Spacer(Modifier.height(16.dp))
+            WeeklyChart()
+            Spacer(Modifier.height(16.dp))
+            CompositionCard()
+            Spacer(Modifier.height(20.dp))
+        }
+    }
+}
+
+@Composable
+private fun TargetCard() {
+    Surface(color = Forest, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(94.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxSize()) {
+                    drawArc(Color.White.copy(alpha = .22f), -90f, 360f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(8.dp.toPx()))
+                    drawArc(Color.White, -90f, 270f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(8.dp.toPx(), cap = StrokeCap.Round))
+                }
+                Text("75%", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.width(18.dp))
+            Column {
+                Text("TARGET MINGGU INI", color = Color.White.copy(alpha = .75f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(5.dp))
+                Text("750 / 1.000 kg", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Text("250 kg lagi menuju target", color = Color.White, fontSize = 12.sp)
+                Spacer(Modifier.height(5.dp))
+                Text("24–30 November 2026", color = Color.White.copy(alpha = .75f), fontSize = 11.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MetricCard(title: String, value: String, icon: String, modifier: Modifier = Modifier) {
+    Surface(modifier, color = Color.White, shape = RoundedCornerShape(14.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
+        Column(Modifier.padding(11.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(icon, color = Green, fontSize = 13.sp)
+                Spacer(Modifier.width(4.dp))
+                Text(title, color = Muted, fontSize = 10.sp, maxLines = 1)
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(value, color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(title: String) {
+    Text(title, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 10.dp))
+}
+
+@Composable
+private fun QuickAction(icon: String, label: String) {
+    Surface(color = Color.White, shape = RoundedCornerShape(12.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(icon, color = Forest, fontSize = 16.sp)
+            Spacer(Modifier.width(7.dp))
+            Text(label, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        }
+    }
+}
+
+@Composable
+private fun WeeklyChart() {
+    Surface(color = Color.White, shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Pengumpulan mingguan", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                Text("kg", color = Muted, fontSize = 12.sp)
+            }
+            Spacer(Modifier.height(20.dp))
+            val values = listOf(85, 110, 95, 130, 120, 140, 70)
+            val days = listOf("Sel", "Rab", "Kam", "Jum", "Sab", "Min", "Sen")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+                values.forEachIndexed { index, value ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("$value", fontSize = 10.sp, color = Muted)
+                        Spacer(Modifier.height(5.dp))
+                        Box(Modifier.width(22.dp).height((value / 3).dp).clip(RoundedCornerShape(8.dp)).background(if (index == 5) Forest else Color(0xFF9AC9A8)))
+                        Spacer(Modifier.height(5.dp))
+                        Text(days[index], fontSize = 10.sp, color = Muted)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompositionCard() {
+    Surface(color = Color.White, shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Komposisi sampah", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                Text("750 kg", color = Muted, fontSize = 12.sp)
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth().height(12.dp).clip(CircleShape)) {
+                Box(Modifier.weight(40f).fillMaxSize().background(Forest))
+                Box(Modifier.weight(30f).fillMaxSize().background(Green))
+                Box(Modifier.weight(15f).fillMaxSize().background(Color(0xFF8FBF79)))
+                Box(Modifier.weight(10f).fillMaxSize().background(Color(0xFFE5B85C)))
+                Box(Modifier.weight(5f).fillMaxSize().background(Color(0xFF9BBBC2)))
+            }
+            Spacer(Modifier.height(12.dp))
+            Text("● Organik 40%     ● Plastik 30%     ● Kertas 15%", color = Muted, fontSize = 10.sp)
+            Text("● Logam 10%       ● Kaca 5%", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp))
         }
     }
 }

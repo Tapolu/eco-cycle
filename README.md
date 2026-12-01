@@ -9,6 +9,8 @@ Project Android berdasarkan UI Figma `Untitled` untuk aplikasi petugas lapangan.
 3. Baca [docs/workflow-agents.md](docs/workflow-agents.md) sebelum membagi task.
 4. Ikuti status di [progress-track.md](progress-track.md).
 
+Untuk melihat task ini mudah di Codex, chat sudah dipin di sidebar dengan nama **Aplikasi Sampah — Implementasi Android**.
+
 ## Struktur
 
 - `agents/` — instruksi dan ruang kerja tiap agent.

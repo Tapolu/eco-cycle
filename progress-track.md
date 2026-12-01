@@ -11,5 +11,9 @@
 
 ## Task aktif
 
-- Audit UI, flow, komponen, dan aset dari Figma
-- Implementasi layar Android sesuai handoff desain
+- [Berjalan] Dashboard + navigasi lima tab; konten awal untuk Jadwal/Data/Laporan/Profil — Coder
+- [Berjalan] Audit visual Authentication dan Dashboard — Desainer
+- [Berjalan] Sinkronisasi roadmap dari worktree Dokumenter
+- [Berikutnya] Login interaktif dan input data sampah dengan penyimpanan lokal
+- [Berikutnya] Detail jadwal, riwayat lengkap, laporan dan profil sesuai Figma
+- [Setiap milestone] QC build dan cek tampilan sebelum dinyatakan selesai
