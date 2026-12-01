@@ -8,8 +8,10 @@
 - 2026-12-01 — Menyiapkan dependency Android dan build debug berhasil
 - 2026-12-01 — QC baseline: assembleDebug dan unit test berhasil
 - 2026-12-01 — Memperbaiki kompatibilitas AGP 9.4.0 dan build ulang berhasil
+- 2026-12-01 — Mengganti identitas project menjadi Eco-Cycle
 
 ## Task aktif
+
 
 - [Selesai] Dashboard + navigasi lima tab — build berhasil
 - [Selesai] Login prototype dan form input data sampah — build berhasil

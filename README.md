@@ -1,6 +1,6 @@
-# Aplikasi Sampah Android
+# Eco-Cycle Android
 
-Project Android berdasarkan UI Figma `Untitled` untuk aplikasi petugas lapangan.
+Eco-Cycle adalah aplikasi Android pengelolaan sampah untuk petugas lapangan, berdasarkan UI Figma `Untitled`.
 
 ## Mulai cepat
 
@@ -9,7 +9,7 @@ Project Android berdasarkan UI Figma `Untitled` untuk aplikasi petugas lapangan.
 3. Baca [docs/workflow-agents.md](docs/workflow-agents.md) sebelum membagi task.
 4. Ikuti status di [progress-track.md](progress-track.md).
 
-Untuk melihat task ini mudah di Codex, chat sudah dipin di sidebar dengan nama **Aplikasi Sampah — Implementasi Android**.
+Untuk melihat task ini mudah di Codex, chat sudah dipin di sidebar dengan nama **Eco-Cycle — Implementasi Android**.
 
 ## Struktur
 

@@ -17,3 +17,6 @@
 - Sebelum implementasi Android, pastikan akses Figma dan UI acuan sudah terverifikasi.
 - Laporkan milestone besar saat fitur sudah bisa dibuka/dicoba di aplikasi.
 - Bedakan dengan jelas fitur prototipe/data contoh dari fitur yang benar-benar terhubung ke backend.
+- Jangan membuka atau menjalankan emulator otomatis saat task selesai; user akan cek/run sendiri.
+- Scope customizable berarti CRUD layar yang relevan dan preferensi aplikasi tersimpan lokal; update jobdesk dan roadmap agent setiap perubahan scope.
+- Nama resmi aplikasi/project: Eco-Cycle. Gunakan nama ini di UI dan dokumen; nama package Android lama dipertahankan kecuali ada permintaan migrasi teknis.

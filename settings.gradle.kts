@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AplikasiSampah"
+rootProject.name = "EcoCycle"
 include(":app")

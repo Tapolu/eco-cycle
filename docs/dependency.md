@@ -2,6 +2,8 @@
 
 ## Yang dipakai
 
+- Nama aplikasi: `Eco-Cycle` (nama teknis package lama dipertahankan agar instalasi/data lokal yang ada tidak terputus).
+
 - Android Gradle Plugin: `9.4.0` (sesuai batas Android Studio yang terpasang)
 - Gradle Wrapper: `9.9.3`
 - Kotlin: dukungan bawaan AGP 9 + Compose plugin `2.4.21`

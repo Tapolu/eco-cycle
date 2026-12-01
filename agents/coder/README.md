@@ -1,5 +1,7 @@
 # Agent Coder
 
+Project: **Eco-Cycle**.
+
 Baca `../../skills.md`, `../../memo.md`, dan `../../progress-track.md` sebelum mulai.
 
 Scope: setup Android/Gradle, dependency, implementasi Kotlin/Compose, dan integrasi aset.

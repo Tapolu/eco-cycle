@@ -1,5 +1,7 @@
 # Agent QC
 
+Project: **Eco-Cycle**.
+
 Baca `../../skills.md`, `../../memo.md`, dan `../../progress-track.md` sebelum mulai.
 
 Scope: build, test, pemeriksaan UI, flow, dan regression.

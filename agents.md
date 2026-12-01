@@ -1,5 +1,7 @@
 # Agents Project
 
+Nama aplikasi resmi: **Eco-Cycle**. Semua output, laporan, dan label produk wajib memakai nama ini.
+
 ## Struktur komando
 
 Orkestrator > Desainer > Coder > QC > Dokumenter

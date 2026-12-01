@@ -32,7 +32,7 @@ Kalau `adb` belum dikenali, pakai alamat lengkap:
 /Users/user/Library/Android/sdk/platform-tools/adb shell monkey -p id.bebassampah.app 1
 ```
 
-APK hasil build bisa dipasang manual dari `app/build/outputs/apk/debug/app-debug.apk`. Nama aplikasi di emulator adalah **Bebas Sampah**. Login saat ini masih prototype: tombol masuk belum memeriksa akun.
+APK hasil build bisa dipasang manual dari `app/build/outputs/apk/debug/app-debug.apk`. Nama aplikasi di emulator adalah **Eco-Cycle**. Login saat ini masih prototype: tombol masuk belum memeriksa akun.
 
 ## Kalau emulator tidak muncul
 

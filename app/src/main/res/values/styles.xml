@@ -1,3 +1,3 @@
 <resources>
-    <style name="Theme.BebasSampah" parent="android:style/Theme.Material.Light.NoActionBar" />
+    <style name="Theme.EcoCycle" parent="android:style/Theme.Material.Light.NoActionBar" />
 </resources>

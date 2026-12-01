@@ -150,7 +150,7 @@ private fun LoginScreen(onLogin: () -> Unit) {
     var password by remember { mutableStateOf("") }
     var help by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(Color.White).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.Center) {
-        Text("♻  Bebas Sampah", color = Forest, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("♻  Eco-Cycle", color = Forest, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(44.dp))
         Text("Selamat datang\nkembali.", color = Ink, fontSize = 34.sp, lineHeight = 39.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
@@ -309,7 +309,7 @@ private fun ProfileScreen(preferences: android.content.SharedPreferences, onCust
                     Text("⌖  Pondok Aren", color = Muted, fontSize = 12.sp)
                 }
             }
-            FeatureInfoCard("Informasi kontak", "${preferences.getString("profile_email", "andi.pratama@bebassampah.id")}\n${preferences.getString("profile_phone", "0812-3456-7890")}\n${preferences.getString("profile_area", "Pondok Aren, Tangerang Selatan")}")
+            FeatureInfoCard("Informasi kontak", "${preferences.getString("profile_email", "andi.pratama@eco-cycle.id")}\n${preferences.getString("profile_phone", "0812-3456-7890")}\n${preferences.getString("profile_area", "Pondok Aren, Tangerang Selatan")}")
             Button(onClick = onCustomize, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text("Edit profil & tampilan") }
             Surface(color = Color.White, shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
                 Column(Modifier.fillMaxWidth()) {
@@ -318,7 +318,7 @@ private fun ProfileScreen(preferences: android.content.SharedPreferences, onCust
                     }
                 }
             }
-            Text("Bebas Sampah · Versi 1.0.0", color = Muted, fontSize = 11.sp)
+            Text("Eco-Cycle · Versi 1.0.0", color = Muted, fontSize = 11.sp)
         }
     }
     if (showContact) AlertDialog(onDismissRequest = { showContact = false }, title = { Text("Bantuan petugas") }, text = { Text("Untuk bantuan akun dan notifikasi, silakan hubungi koordinator wilayah.") }, confirmButton = { TextButton(onClick = { showContact = false }) { Text("Tutup") } })
@@ -327,7 +327,7 @@ private fun ProfileScreen(preferences: android.content.SharedPreferences, onCust
 @Composable
 private fun CustomizationDialog(preferences: android.content.SharedPreferences, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(preferences.getString("profile_name", "Andi Pratama") ?: "") }
-    var email by remember { mutableStateOf(preferences.getString("profile_email", "andi.pratama@bebassampah.id") ?: "") }
+    var email by remember { mutableStateOf(preferences.getString("profile_email", "andi.pratama@eco-cycle.id") ?: "") }
     var phone by remember { mutableStateOf(preferences.getString("profile_phone", "0812-3456-7890") ?: "") }
     var area by remember { mutableStateOf(preferences.getString("profile_area", "Pondok Aren, Tangerang Selatan") ?: "") }
     var weeklyTarget by remember { mutableStateOf(preferences.getString("target", "1000") ?: "1000") }
