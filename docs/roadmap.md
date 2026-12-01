@@ -8,13 +8,14 @@ Eco-Cycle is an early Android prototype. The phases below describe the path to a
 - Local create/edit/delete for waste entries and pickup schedules.
 - Editable profile fields and weekly target.
 - Basic summary screens and documentation.
+- Public MIT repository, CI build, and downloadable prototype APK release.
 
 ## Next phases
 
-1. Add tests for validation, editing, deletion, and local persistence.
+1. Add focused checks for validation, editing, deletion, and local persistence.
 2. Replace demo sign-in with real authentication and secure session handling.
 3. Add a backend and account-scoped sync for schedules and waste records.
 4. Add privacy controls, export, error/loading/empty states, and accessibility checks.
-5. Complete device checks and publish versioned APK releases with checksums and notes.
+5. Complete device checks and publish stable APK releases with checksums and notes.
 
 Do not describe a phase as complete until its acceptance checks have been run and recorded.

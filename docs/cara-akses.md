@@ -36,7 +36,14 @@ APK hasil build bisa dipasang manual dari `app/build/outputs/apk/debug/app-debug
 
 ## Bagikan ke pengguna lain
 
-Untuk APK yang dibuat otomatis oleh GitHub: buka tab **Actions** pada repo Eco-Cycle, pilih workflow **Android build** yang sukses, lalu unduh artifact `eco-cycle-debug-apk`. Kirim file APK itu ke pengguna Android. Mereka membuka APK dan menyetujui pemasangan dari sumber tersebut. Cara ini ditujukan untuk uji coba; Android bisa menampilkan peringatan karena APK belum didistribusikan lewat Play Store.
+Cara termudah untuk pengguna lain:
+
+1. Buka [halaman rilis Eco-Cycle](https://github.com/Tapolu/eco-cycle/releases).
+2. Pilih rilis terbaru bertanda **uji coba**, lalu unduh `app-debug.apk` ke perangkat Android.
+3. Buka file APK. Jika diminta, izinkan browser atau aplikasi File memasang aplikasi dari sumber ini.
+4. Selesaikan pemasangan, lalu buka **Eco-Cycle**. Login masih demo; tekan **Masuk** untuk lanjut.
+
+Ini versi uji coba, bukan versi Play Store. File APK juga bisa diambil dari **Actions → Android build → artifact `eco-cycle-debug-apk`** setelah workflow selesai sukses. Pengguna yang ingin build sendiri dapat clone repo publik lalu menjalankan `./gradlew assembleDebug`.
 
 Untuk build sendiri, pengguna bisa clone repo publik lalu menjalankan `./gradlew assembleDebug`. APK hasil build ada di `app/build/outputs/apk/debug/app-debug.apk`.
 

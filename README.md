@@ -6,14 +6,14 @@ Eco-Cycle adalah aplikasi Android untuk membantu petugas mencatat pengumpulan sa
 
 ## Coba aplikasinya
 
-1. Unduh APK terbaru dari bagian **Releases** di GitHub.
+1. Unduh APK uji coba dari [Eco-Cycle Releases](https://github.com/Tapolu/eco-cycle/releases).
 2. Pindahkan APK ke perangkat Android.
 3. Buka APK dan ikuti prompt Android untuk memasang aplikasi dari sumber yang diunduh.
 4. Buka **Eco-Cycle**. Login saat ini hanya demo; tekan **Masuk** untuk lanjut.
 
 Untuk build dari source, ikuti [docs/cara-akses.md](docs/cara-akses.md).
 
-Pengguna uji coba bisa mengunduh APK dari **Actions → Android build → artifact `eco-cycle-debug-apk`** setelah workflow selesai sukses.
+APK yang sama juga tersedia sebagai artifact workflow **Actions → Android build → `eco-cycle-debug-apk`**.
 
 ## Fitur saat ini
 

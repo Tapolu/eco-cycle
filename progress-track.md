@@ -9,17 +9,17 @@
 - 2026-12-01 — QC baseline: assembleDebug dan unit test berhasil
 - 2026-12-01 — Memperbaiki kompatibilitas AGP 9.4.0 dan build ulang berhasil
 - 2026-12-01 — Mengganti identitas project menjadi Eco-Cycle
+- 2026-12-01 — Menerbitkan repo publik dan APK prototype Eco-Cycle
 
 ## Task aktif
 
-- [Plan] Open source: lisensi MIT, README pengguna/kontributor, SECURITY, CI build APK, unduhan rilis
 - [Plan] Stabilkan fitur: backend, autentikasi nyata, validasi, tes, privasi, dan dokumentasi deploy
 - [Plan] Repo publik GitHub `Tapolu/eco-cycle`; jangan unggah rahasia atau data pribadi
 
-- [Berjalan] Siapkan dokumentasi open-source, lisensi, CI, dan rilis APK
+- [Selesai] Siapkan dokumentasi open-source, lisensi MIT, CI, dan rilis APK prototype
 - [Selesai] Buat repo GitHub public dan sinkronkan source ke branch main
-- [Berjalan] Verifikasi workflow Actions dan jalur unduh APK
-- [Berikutnya] Lanjutkan fitur proper: autentikasi sungguhan dan backend multi-user
+- [Selesai] Verifikasi workflow Actions dan jalur unduh APK publik
+- [Berikutnya] Audit penyimpanan lokal dan rancang autentikasi/backend multi-user
 
 
 - [Selesai] Dashboard + navigasi lima tab — build berhasil
