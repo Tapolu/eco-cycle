@@ -2,7 +2,7 @@
 
 ## Yang dipakai
 
-- Android Gradle Plugin: `9.5.0`
+- Android Gradle Plugin: `9.4.0` (sesuai batas Android Studio yang terpasang)
 - Gradle Wrapper: `9.9.3`
 - Kotlin: dukungan bawaan AGP 9 + Compose plugin `2.4.21`
 - Compose BOM: `2026.09.00`

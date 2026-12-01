@@ -3,7 +3,7 @@
 - Nama project: Aplikasi Sampah
 - Root project: `/Users/user/Documents/aplikasi-sampah`
 - Tujuan utama: membangun aplikasi Android berdasarkan UI yang tersedia di Figma project `untitled`.
-- Status: fondasi Android dan automasi siap; build debug berhasil.
+- Status: fondasi Android siap dan kompatibel dengan Android Studio; implementasi fitur Figma masih berjalan.
 
 ## Daftar pekerjaan
 
