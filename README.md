@@ -13,6 +13,8 @@ Eco-Cycle adalah aplikasi Android untuk membantu petugas mencatat pengumpulan sa
 
 Untuk build dari source, ikuti [docs/cara-akses.md](docs/cara-akses.md).
 
+Pengguna uji coba bisa mengunduh APK dari **Actions → Android build → artifact `eco-cycle-debug-apk`** setelah workflow selesai sukses.
+
 ## Fitur saat ini
 
 - Dashboard dan navigasi Beranda, Jadwal, Data, Laporan, Profil.

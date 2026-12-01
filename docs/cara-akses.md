@@ -34,6 +34,12 @@ Kalau `adb` belum dikenali, pakai alamat lengkap:
 
 APK hasil build bisa dipasang manual dari `app/build/outputs/apk/debug/app-debug.apk`. Nama aplikasi di emulator adalah **Eco-Cycle**. Login saat ini masih prototype: tombol masuk belum memeriksa akun.
 
+## Bagikan ke pengguna lain
+
+Untuk APK yang dibuat otomatis oleh GitHub: buka tab **Actions** pada repo Eco-Cycle, pilih workflow **Android build** yang sukses, lalu unduh artifact `eco-cycle-debug-apk`. Kirim file APK itu ke pengguna Android. Mereka membuka APK dan menyetujui pemasangan dari sumber tersebut. Cara ini ditujukan untuk uji coba; Android bisa menampilkan peringatan karena APK belum didistribusikan lewat Play Store.
+
+Untuk build sendiri, pengguna bisa clone repo publik lalu menjalankan `./gradlew assembleDebug`. APK hasil build ada di `app/build/outputs/apk/debug/app-debug.apk`.
+
 ## Kalau emulator tidak muncul
 
 1. Android Studio → **Tools → Device Manager**.

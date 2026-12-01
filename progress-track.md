@@ -17,7 +17,8 @@
 - [Plan] Repo publik GitHub `Tapolu/eco-cycle`; jangan unggah rahasia atau data pribadi
 
 - [Berjalan] Siapkan dokumentasi open-source, lisensi, CI, dan rilis APK
-- [Berikutnya] Publikasikan repo GitHub public dan sinkronkan source
+- [Selesai] Buat repo GitHub public dan sinkronkan source ke branch main
+- [Berjalan] Verifikasi workflow Actions dan jalur unduh APK
 - [Berikutnya] Lanjutkan fitur proper: autentikasi sungguhan dan backend multi-user
 
 
