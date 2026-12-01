@@ -1,0 +1,20 @@
+# Aplikasi Sampah Android
+
+Project Android berdasarkan UI Figma `Untitled` untuk aplikasi petugas lapangan.
+
+## Mulai cepat
+
+1. Baca [docs/cara-akses.md](docs/cara-akses.md).
+2. Buka folder ini lewat Android Studio.
+3. Baca [docs/workflow-agents.md](docs/workflow-agents.md) sebelum membagi task.
+4. Ikuti status di [progress-track.md](progress-track.md).
+
+## Struktur
+
+- `agents/` — instruksi dan ruang kerja tiap agent.
+- `worktrees/` — checkout Git terpisah per agent.
+- `docs/` — panduan penggunaan dan arsitektur kerja.
+- `automation/` — helper untuk Android Studio/SDK.
+- `identitas-project.md`, `memo.md`, `skills.md`, `progress-track.md` — dokumen kendali project.
+
+Project Android belum dibuat di tahap ini; fondasi toolchain dan workflow disiapkan lebih dulu.

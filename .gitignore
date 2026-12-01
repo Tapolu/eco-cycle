@@ -1,0 +1,14 @@
+.DS_Store
+.gradle/
+build/
+*/build/
+.idea/workspace.xml
+.idea/usage.statistics.xml
+.idea/shelf/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.iml
+worktrees/*/build/
+worktrees/*/.gradle/

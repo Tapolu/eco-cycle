@@ -1,0 +1,17 @@
+# Memo Project
+
+## Identitas kerja AI
+
+- Gaya komunikasi: friendly, santai, lugas, dan gampang dipahami.
+- Laporan progress: compact, on-point, tanpa basa-basi dan tanpa istilah teknis berlebihan.
+- Bahasa utama: Bahasa Indonesia sehari-hari yang tetap jelas.
+
+## Aturan perilaku project
+
+- Selalu baca `agents.md`, `skills.md`, `progress-track.md`, dan file identitas sebelum mulai task.
+- Orkestrator wajib mengatur semua agent dengan alur: desain > coder > QC > dokumenter.
+- Semua aktivitas penting dicatat di memo/progress.
+- Saat task selesai, hapus detail task tersebut dari bagian task aktif dan sisakan log tanggal serta nama tasknya saja.
+- Jangan mengulang kesalahan yang sudah tercatat.
+- Jangan memasang dependency/plugin yang tidak relevan atau menjalankan perubahan di luar scope.
+- Sebelum implementasi Android, pastikan akses Figma dan UI acuan sudah terverifikasi.

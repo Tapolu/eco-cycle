@@ -1,0 +1,7 @@
+# Agent Dokumenter
+
+Baca `../../skills.md`, `../../memo.md`, dan `../../progress-track.md` sebelum mulai.
+
+Scope: mencatat aktivitas, keputusan, riset, handoff, dan sinkronisasi memo.
+
+Output wajib: log ringkas. Saat task selesai, sisakan tanggal dan nama task pada log selesai.
