@@ -3,6 +3,8 @@ package id.bebassampah.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -76,7 +78,17 @@ private fun BebasSampahApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
     var isLoggedIn by remember { mutableStateOf(false) }
     var showAddForm by remember { mutableStateOf(false) }
-    val entries = remember { mutableStateListOf<WasteEntry>() }
+    val context = LocalContext.current
+    val preferences = remember { context.getSharedPreferences("bebas_sampah", android.content.Context.MODE_PRIVATE) }
+    val entries = remember { mutableStateListOf<WasteEntry>().apply {
+        preferences.getString("entries", "").orEmpty().split("\n").filter { it.isNotBlank() }.forEach { row ->
+            val fields = row.split("|", limit = 3)
+            if (fields.size == 3) add(WasteEntry(fields[0], fields[1], fields[2]))
+        }
+    } }
+    LaunchedEffect(entries.size) {
+        preferences.edit().putString("entries", entries.joinToString("\n") { "${it.category}|${it.weight}|${it.location.replace("|", " ").replace("\n", " ")}" }).apply()
+    }
     MaterialTheme {
         if (!isLoggedIn) {
             LoginScreen { isLoggedIn = true }

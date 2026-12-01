@@ -13,6 +13,9 @@
 
 - [Selesai] Dashboard + navigasi lima tab — build berhasil
 - [Selesai] Login prototype dan form input data sampah — build berhasil
+- [Selesai] Memasang dan membuka APK di emulator Medium_Phone
+- [Selesai] Panduan akses Android Studio/emulator dilengkapi
+- [Selesai] Data input tersimpan lokal di perangkat
 - [Berjalan] Audit visual Authentication dan Dashboard — Desainer
 - [Berjalan] Sinkronisasi roadmap dari worktree Dokumenter
 - [Berikutnya] Login sungguhan dan penyimpanan data lokal
