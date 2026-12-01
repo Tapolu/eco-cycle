@@ -1,0 +1,32 @@
+# Dependency dan Toolchain
+
+## Yang dipakai
+
+- Android Gradle Plugin: `9.5.0`
+- Gradle Wrapper: `9.9.3`
+- Kotlin: dukungan bawaan AGP 9 + Compose plugin `2.4.21`
+- Compose BOM: `2026.09.00`
+- Compile/target SDK: `37`
+- Minimum Android: `26`
+- AndroidX Core KTX: `1.17.0`
+- Activity Compose: `1.12.0`
+- Material 3 dan library Compose lain: mengikuti BOM
+- JUnit, AndroidX Test, dan Espresso: untuk pengecekan dasar
+
+## Kenapa begini
+
+Project memakai Compose supaya implementasi UI dari Figma lebih cepat dan gampang dirawat. Versi library dikunci supaya build tidak berubah sendiri.
+
+## Perintah utama
+
+```bash
+./gradlew assembleDebug
+./gradlew test
+./gradlew connectedDebugAndroidTest
+```
+
+APK debug ada di `app/build/outputs/apk/debug/app-debug.apk` setelah build berhasil.
+
+## Catatan
+
+`local.properties` menunjuk ke SDK lokal dan tidak boleh di-commit. Kalau pindah komputer, buat file itu lagi sesuai lokasi SDK.

@@ -10,5 +10,4 @@ captures/
 .externalNativeBuild/
 .cxx/
 *.iml
-worktrees/*/build/
-worktrees/*/.gradle/
+worktrees/

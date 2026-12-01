@@ -13,8 +13,8 @@ Project Android berdasarkan UI Figma `Untitled` untuk aplikasi petugas lapangan.
 
 - `agents/` — instruksi dan ruang kerja tiap agent.
 - `worktrees/` — checkout Git terpisah per agent.
-- `docs/` — panduan penggunaan dan arsitektur kerja.
+- `docs/` — panduan penggunaan, dependency, dan arsitektur kerja.
 - `automation/` — helper untuk Android Studio/SDK.
 - `identitas-project.md`, `memo.md`, `skills.md`, `progress-track.md` — dokumen kendali project.
 
-Project Android belum dibuat di tahap ini; fondasi toolchain dan workflow disiapkan lebih dulu.
+Project Android dasar sudah tersedia dan `./gradlew assembleDebug` sudah berhasil.

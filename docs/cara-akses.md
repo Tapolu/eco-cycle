@@ -8,18 +8,23 @@
 4. Tunggu proses sync selesai.
 5. Pilih emulator atau perangkat Android, lalu tekan **Run**.
 
-Catatan: project Android/Gradle belum dibuat. Setelah modul Android dibuat, folder ini tetap menjadi root utama.
+Project Android dasar sudah tersedia di folder ini dan bisa langsung di-sync.
 
 ## Toolchain lokal
 
 - Android Studio: terpasang di `/Applications/Android Studio.app`.
 - Android SDK: `/Users/user/Library/Android/sdk`.
 - ADB: `/Users/user/Library/Android/sdk/platform-tools/adb`.
-- Java terdeteksi: JDK 26. Untuk build Android, versi JDK yang cocok dengan Android Gradle Plugin akan diputuskan saat project Android dibuat.
+- Java build: JBR bawaan Android Studio di `/Applications/Android Studio.app/Contents/jbr/Contents/Home`.
+- Detail versi ada di [dependency.md](dependency.md).
 
 ## Menjalankan helper
 
-Script di `automation/` dipakai untuk mengecek toolchain. Jalankan dari root project setelah file script tersedia.
+Script di `automation/` dipakai untuk mengecek toolchain. Jalankan dari root project:
+
+```bash
+./automation/check-android.sh
+```
 
 ## Urutan kerja agent
 
