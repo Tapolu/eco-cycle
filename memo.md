@@ -24,3 +24,4 @@
 - Transfer perangkat memakai file backup terenkripsi yang dibuat dengan kata sandi akun. Akun baru di perangkat lain perlu memulihkan backup; email/password saja tidak mengirim atau menyinkronkan data.
 - Tidak ada reset kata sandi jarak jauh dan tidak ada sinkronisasi otomatis. Perubahan data setelah backup hanya ada di perangkat tersebut.
 - Tidak menjalankan emulator otomatis setelah task; build dan laporkan supaya user yang cek/run manual.
+- Untuk sesi baru, baca `docs/sesi-baru-ppt.md`; user berniat membuat PPT tentang Eco-Cycle, detail audiens/tujuan/slide belum diberikan. Prompt siap salin tersedia di bagian akhir file itu.

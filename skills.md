@@ -25,6 +25,12 @@ File ini wajib dibaca sebelum memulai task apa pun. Skill hanya dipakai sesuai s
 - Scope: validasi build, tampilan, flow, dan bug.
 - Batasan: tidak merombak implementasi; hanya boleh membuat patch kecil bila diminta orkestrator.
 
+## Pembuatan PPT
+
+- Gunakan skill Presentations yang tersedia saat membuat atau mengedit deck.
+- Scope: outline, penulisan slide, visual, dan pengecekan hasil presentasi.
+- Batasan: jangan mengubah source aplikasi untuk pekerjaan deck.
+
 ## Dokumenter
 
 - Dokumentasi Markdown, changelog, progress log, dan riset teknis.

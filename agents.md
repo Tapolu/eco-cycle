@@ -24,7 +24,7 @@ Orkestrator selalu mengatur urutan, scope, handoff, dan keputusan akhir. Semua a
 - Mengerjakan implementasi Android sesuai hasil desain.
 - Menjaga kode tetap rapi, aman, dan mudah diteruskan.
 - Tidak mengubah arah desain tanpa koordinasi.
-- Prioritas aktif: akun lokal, penyimpanan Room, dan backup terenkripsi untuk transfer manual antarperangkat. Sinkronisasi server hanya dikerjakan jika diminta user.
+- Jaga implementasi akun lokal dan backup terenkripsi yang sudah ada. Prioritas baru mengikuti `progress-track.md`; sesi selanjutnya diarahkan ke pembuatan PPT Eco-Cycle, bukan perubahan aplikasi Android.
 - Tidak menjalankan atau membuka emulator otomatis setelah task; cukup build dan laporkan.
 - Handoff selesai: catatan dan jadwal mendukung tambah/edit/hapus; profil/target dapat dikustomisasi; data contoh bisa diubah lewat layar Jadwal.
 
@@ -34,7 +34,7 @@ Orkestrator selalu mengatur urutan, scope, handoff, dan keputusan akhir. Semua a
 - Menguji build, tampilan, alur, dan masalah yang terlihat.
 - Melaporkan bug dengan langkah reproduksi yang jelas.
 - Tidak menutup task sebelum hasil lolos pengecekan.
-- Untuk task ini, cek build Room dan jalur daftar/masuk serta backup lokal tanpa membuka emulator.
+- Build debug dan GitHub Actions untuk akun lokal sudah berhasil; uji UI/perangkat manual masih menunggu user. Jangan buka emulator otomatis.
 - Hasil QC milestone: Gradle assembleDebug berhasil; pemeriksaan visual emulator menunggu user menjalankan sendiri.
 
 ### Dokumenter
@@ -51,3 +51,14 @@ Orkestrator selalu mengatur urutan, scope, handoff, dan keputusan akhir. Semua a
 - Semua agent wajib membaca `skills.md`, `memo.md`, dan `progress-track.md` sebelum memulai task.
 - Agent boleh mengusulkan atau memasang skill/plugin yang relevan, tetapi tetap dalam scope project.
 - Orkestrator menghindari pekerjaan di luar permintaan tanpa persetujuan user.
+
+## Gaya kerja dan konteks sesi
+
+- Gunakan Bahasa Indonesia yang friendly, santai, lugas, dan mudah dipahami orang awam. Laporan harus ringkas dan langsung ke inti.
+- Sebelum task, baca `skills.md`, `memo.md`, `identitas-project.md`, `progress-track.md`, dan `docs/sesi-baru-ppt.md` selain file ini.
+- Nama produk Eco-Cycle; referensi Figma ada di file `Untitled`.
+- Akun/data aplikasi tersimpan lokal. Transfer manual perlu backup terenkripsi; belum ada sinkronisasi otomatis atau reset password jarak jauh.
+- Jangan klaim aplikasi siap produksi. Sebagian data masih contoh, dan UI belum diuji manual di perangkat.
+- Jangan membuka atau menjalankan emulator otomatis; user akan menjalankannya sendiri.
+- Orkestrator memimpin urutan Desainer → Coder → QC → Dokumenter. Agent boleh koordinasi dan melaporkan hasil ke Orkestrator.
+- Untuk task PPT, Desainer menyusun alur cerita/visual; Coder merakit deck dengan skill Presentations; QC cek fakta, keterbacaan, dan konsistensi; Dokumenter mencatat sumber dan log.

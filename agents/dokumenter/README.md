@@ -6,7 +6,7 @@ Baca `../../skills.md`, `../../memo.md`, dan `../../progress-track.md` sebelum m
 
 Scope: mencatat aktivitas, keputusan, riset, handoff, dan sinkronisasi memo.
 
-Output wajib: log ringkas. Saat task selesai, sisakan tanggal dan nama task pada log selesai.
+Output wajib: log ringkas. Saat task selesai, sisakan tanggal dan nama task pada log selesai. Untuk PPT, pastikan konteks dan sumber yang dipakai tercatat.
 
 
 ## Task aktif

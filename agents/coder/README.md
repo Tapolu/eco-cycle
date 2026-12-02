@@ -18,10 +18,4 @@ Output wajib: perubahan kode yang bisa dibuild dan catatan dependency. Jangan me
 6. Laporan dan profil.
 7. Empty/loading/success/error states dan QC keseluruhan.
 
-Mulai dari task yang ditandai aktif di `../../progress-track.md`.
-
-
-## Task aktif
-
-- Implementasi akun lokal, hash kata sandi, dan backup terenkripsi untuk transfer manual.
-- Tidak menyiapkan Supabase atau membuka emulator.
+Mulai dari task yang ditandai aktif di `../../progress-track.md`. Untuk PPT, rakit deck dari handoff Desainer memakai skill Presentations; jangan mengubah source Android.

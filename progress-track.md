@@ -13,9 +13,11 @@
 - 2026-12-01 — Memperbaiki penyimpanan edit catatan dan jadwal
 - 2026-12-01 — Memindahkan catatan dan jadwal ke Room per akun
 - 2026-12-02 — Mengganti auth Supabase dengan akun lokal dan backup terenkripsi
+- 2026-12-02 — Menyiapkan konteks prompt PPT dan sinkronisasi worktree
 
 ## Task aktif
 
-- [QC] Build dan tinjau alur akun lokal serta backup/pemulihan tanpa menjalankan emulator
+- [QC] Build lokal dan GitHub Actions berhasil untuk akun lokal; uji UI/perangkat menunggu user menjalankan manual
 - [Batasan] Transfer antarperangkat manual lewat backup; sinkronisasi otomatis tidak tersedia
+- [Berikutnya] Buat PPT Eco-Cycle pada sesi baru setelah tujuan dan audiens deck jelas
 - [Aturan] Jangan nyalakan/jalankan emulator otomatis
