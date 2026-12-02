@@ -1,17 +1,7 @@
-import java.util.Properties
-
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
-}
-
-val localConfig = Properties().apply {
-    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
-}
-fun configField(name: String): String {
-    val value = localConfig.getProperty(name, "")
-    return "\"${value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n")}\""
 }
 
 android {
@@ -24,13 +14,10 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
-        buildConfigField("String", "SUPABASE_URL", configField("SUPABASE_URL"))
-        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", configField("SUPABASE_PUBLISHABLE_KEY"))
     }
 
     buildFeatures {
         compose = true
-        buildConfig = true
     }
 
     packaging {

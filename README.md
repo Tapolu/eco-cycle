@@ -1,28 +1,25 @@
 # Eco-Cycle
 
-Eco-Cycle adalah aplikasi Android untuk membantu petugas mencatat pengumpulan sampah dan mengelola jadwal. Project ini dibuat dengan Kotlin dan Jetpack Compose.
+Eco-Cycle adalah aplikasi Android untuk membantu petugas mencatat pengumpulan sampah dan mengelola jadwal. Project ini dibuat dengan Kotlin, Jetpack Compose, dan Room.
 
-> Status: prototipe open-source. Source terbaru memakai login Supabase dan penyimpanan lokal Room. Koneksi Supabase harus dikonfigurasi sebelum login bisa dipakai; catatan dan jadwal belum disinkronkan ke server.
+> Status: aplikasi uji coba open-source. Akun dan data disimpan lokal di perangkat. Pindah perangkat memakai backup terenkripsi; belum ada sinkronisasi otomatis.
 
 ## Coba aplikasinya
 
-1. Unduh APK uji coba dari [Eco-Cycle Releases](https://github.com/Tapolu/eco-cycle/releases).
-2. Pindahkan APK ke perangkat Android.
-3. Buka APK dan ikuti prompt Android untuk memasang aplikasi dari sumber yang diunduh.
-4. APK rilis `v0.1.0` adalah prototype awal dengan login demo. Untuk mencoba login online versi source terbaru, ikuti [panduan setup login](docs/login-online.md), lalu build APK sendiri.
+1. Unduh APK terbaru dari [Eco-Cycle Releases](https://github.com/Tapolu/eco-cycle/releases) atau artifact **Actions → Android build → `eco-cycle-debug-apk`**.
+2. Pasang APK di perangkat Android.
+3. Daftar akun lokal. Untuk perangkat baru, pulihkan akun dari file backup.
 
-Untuk build dari source, ikuti [docs/cara-akses.md](docs/cara-akses.md).
-
-APK yang sama juga tersedia sebagai artifact workflow **Actions → Android build → `eco-cycle-debug-apk`**.
+Langkah lengkap ada di [panduan akses](docs/cara-akses.md) dan [panduan akun lokal](docs/akun-lokal.md).
 
 ## Fitur saat ini
 
 - Dashboard dan navigasi Beranda, Jadwal, Data, Laporan, Profil.
-- Tambah/edit/hapus catatan sampah dan jadwal; data disimpan di perangkat.
-- Edit profil dan target mingguan.
-- Laporan ringkas dari catatan lokal.
+- Daftar dan masuk akun lokal dengan kata sandi yang disimpan sebagai verifier hash.
+- Catatan sampah, jadwal, profil, dan target disimpan lokal.
+- Ekspor/impor backup terenkripsi untuk memindahkan data antarperangkat.
 
-Jadwal dan beberapa angka masih berupa contoh. Login source memakai Supabase setelah project dikonfigurasi; sinkronisasi antarperangkat belum tersedia.
+Sebagian data tampilan masih berupa contoh. Backup adalah pemindahan manual, bukan sinkronisasi.
 
 ## Build
 
@@ -35,16 +32,11 @@ APK debug: `app/build/outputs/apk/debug/app-debug.apk`.
 ## Dokumen
 
 - [Panduan akses dan tes](docs/cara-akses.md)
-- [Setup login online](docs/login-online.md)
+- [Akun lokal dan pindah perangkat](docs/akun-lokal.md)
 - [Dependency](docs/dependency.md)
 - [Roadmap](docs/roadmap.md)
 - [Panduan kontribusi](CONTRIBUTING.md)
-- [Lisensi](LICENSE)
 - [Catatan keamanan](SECURITY.md)
-
-## Kontribusi
-
-Bug report, ide fitur, dan pull request dipersilakan. Baca `CONTRIBUTING.md` dulu.
 
 ## Lisensi
 

@@ -12,14 +12,10 @@
 - 2026-12-01 — Menerbitkan repo publik dan APK prototype Eco-Cycle
 - 2026-12-01 — Memperbaiki penyimpanan edit catatan dan jadwal
 - 2026-12-01 — Memindahkan catatan dan jadwal ke Room per akun
-- 2026-12-01 — Membuat alur Supabase Auth dan penyimpanan sesi terenkripsi
-- 2026-12-01 — QC build Room dan alur auth Eco-Cycle di lokal serta GitHub Actions
-- 2026-12-02 — Menambahkan deep link dan layar reset kata sandi
+- 2026-12-02 — Mengganti auth Supabase dengan akun lokal dan backup terenkripsi
 
 ## Task aktif
 
-- [Menunggu konfigurasi] Uji login online dengan URL dan publishable key project Supabase
-- [Berikutnya] Verifikasi login, email confirmation, dan reset password pada project Supabase
-- [Setelahnya] Rancang sinkronisasi multi-user dengan kebijakan akses server
-- [Batasan] Data lokal per perangkat; akun bersama/backend belum tersedia
-- [Aturan] Build saja; jangan nyalakan/jalankan emulator otomatis
+- [QC] Build dan tinjau alur akun lokal serta backup/pemulihan tanpa menjalankan emulator
+- [Batasan] Transfer antarperangkat manual lewat backup; sinkronisasi otomatis tidak tersedia
+- [Aturan] Jangan nyalakan/jalankan emulator otomatis

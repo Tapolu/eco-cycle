@@ -1,10 +1,11 @@
 package id.bebassampah.app
 
 import android.os.Bundle
-import android.content.Intent
-import android.net.Uri
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -59,8 +60,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.room.withTransaction
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.MutableStateFlow
 
 private val Forest = Color(0xFF176B45)
 private val Green = Color(0xFF2E8B57)
@@ -70,26 +71,14 @@ private val Ink = Color(0xFF172C22)
 private val Muted = Color(0xFF718078)
 private val Line = Color(0xFFE7ECE8)
 class MainActivity : ComponentActivity() {
-    private val pendingAuthLink = MutableStateFlow<Uri?>(null)
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        pendingAuthLink.value = intent?.data
-        setContent {
-            val authLink by pendingAuthLink.collectAsState()
-            BebasSampahApp(authLink = authLink, consumeAuthLink = { pendingAuthLink.value = null })
-        }
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        pendingAuthLink.value = intent.data
+        setContent { BebasSampahApp() }
     }
 }
 
 @Composable
-private fun BebasSampahApp(authLink: Uri?, consumeAuthLink: () -> Unit) {
+private fun BebasSampahApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
     var isLoggedIn by remember { mutableStateOf(false) }
     var checkingSession by remember { mutableStateOf(true) }
@@ -97,81 +86,106 @@ private fun BebasSampahApp(authLink: Uri?, consumeAuthLink: () -> Unit) {
     var accountEmail by remember { mutableStateOf("") }
     var accountId by remember { mutableStateOf("") }
     var authFeedback by remember { mutableStateOf<String?>(null) }
-    var recoveryToken by remember { mutableStateOf<String?>(null) }
-    var recoveryFeedback by remember { mutableStateOf<String?>(null) }
     var authBusy by remember { mutableStateOf(false) }
+    var pendingImportEmail by remember { mutableStateOf("") }
+    var pendingImportPassword by remember { mutableStateOf("") }
+    var pendingExportPassword by remember { mutableStateOf<String?>(null) }
     var showAddForm by remember { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<WasteEntry?>(null) }
     var customize by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val legacyPreferences = remember { context.getSharedPreferences("bebas_sampah", android.content.Context.MODE_PRIVATE) }
     val preferences = remember(context, accountId) { context.getSharedPreferences("eco_cycle_profile_$accountId", android.content.Context.MODE_PRIVATE) }
+    val sessionPreferences = remember { context.getSharedPreferences("eco_cycle_local_auth", android.content.Context.MODE_PRIVATE) }
     val database = remember { EcoCycleDatabase.getInstance(context) }
     val scope = rememberCoroutineScope()
-    val auth = remember { SupabaseAuth() }
-    val sessionStore = remember { SecureSessionStore(context) }
-    LaunchedEffect(authLink) {
-        if (authLink != null) {
-            recoveryToken = auth.recoveryToken(authLink)
-            recoveryFeedback = if (recoveryToken == null) "Tautan reset tidak valid atau sudah kedaluwarsa." else null
-            consumeAuthLink()
-        }
+    fun activateAccount(account: LocalAccount) {
+        sessionPreferences.edit().putString("account_id", account.id).apply()
+        accountId = account.id
+        accountEmail = account.email
+        isLoggedIn = true
+        localDataReady = true
+        selectedTab = 0
+        authFeedback = null
     }
     val entries by database.wasteEntryDao().observeAll(accountId).collectAsState(initial = emptyList())
-    LaunchedEffect(database, accountId, isLoggedIn) {
-        localDataReady = false
-        if (isLoggedIn && accountId.isNotBlank()) {
-            migrateLegacyData(database, legacyPreferences, preferences, accountId)
-            localDataReady = true
+    val importBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val email = pendingImportEmail
+        val password = pendingImportPassword
+        pendingImportEmail = ""
+        pendingImportPassword = ""
+        if (uri != null && email.isNotBlank() && password.isNotEmpty()) {
+            scope.launch {
+                authBusy = true
+                authFeedback = null
+                try {
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: error("File backup tidak bisa dibuka.")
+                    val restored = LocalAccountSecurity.openBackup(bytes, email, password)
+                    val restoredAccount = database.withTransaction {
+                        val byEmail = database.localAccountDao().findByEmail(restored.account.email)
+                        val byId = database.localAccountDao().findById(restored.account.id)
+                        require(byId == null || byId.email == restored.account.email) { "File backup tidak cocok dengan akun lokal." }
+                        val account = restored.account.copy(id = byEmail?.id ?: restored.account.id)
+                        database.localAccountDao().put(account)
+                        database.wasteEntryDao().deleteForOwner(account.id)
+                        database.pickupDao().deleteForOwner(account.id)
+                        database.wasteEntryDao().insertAll(restored.entries.map { it.copy(id = 0, ownerId = account.id) })
+                        database.pickupDao().insertAll(restored.pickups.map { it.copy(id = 0, ownerId = account.id) })
+                        account
+                    }
+                    val restoredPreferences = context.getSharedPreferences("eco_cycle_profile_${restoredAccount.id}", android.content.Context.MODE_PRIVATE)
+                    restoredPreferences.edit().clear().apply()
+                    restored.profile.forEach { (key, value) -> restoredPreferences.edit().putString(key, value).apply() }
+                    activateAccount(restoredAccount)
+                    Toast.makeText(context, "Akun lokal berhasil dipulihkan.", Toast.LENGTH_LONG).show()
+                } catch (error: Exception) {
+                    authFeedback = error.message ?: "Backup gagal dipulihkan."
+                } finally {
+                    authBusy = false
+                }
+            }
+        } else {
+            authBusy = false
         }
     }
-    LaunchedEffect(auth, sessionStore) {
-        val saved = sessionStore.load()
-        if (saved != null) {
-            val current = if (saved.expiresAtEpochSeconds > System.currentTimeMillis() / 1000 + 60) saved else auth.refresh(saved.refreshToken)
-            if (current != null) {
-                sessionStore.save(current)
-                accountEmail = current.email
-                accountId = current.userId
-                isLoggedIn = true
-            } else sessionStore.clear()
+    val exportBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.ecocycle.backup")) { uri ->
+        val password = pendingExportPassword
+        pendingExportPassword = null
+        if (uri != null && password != null) {
+            scope.launch {
+                authBusy = true
+                try {
+                    val account = database.localAccountDao().findById(accountId) ?: error("Akun lokal tidak ditemukan.")
+                    val bytes = LocalAccountSecurity.createBackup(
+                        account,
+                        database.wasteEntryDao().getAll(accountId),
+                        database.pickupDao().getAll(accountId),
+                        readProfile(preferences),
+                        password,
+                    )
+                    context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                        ?: error("File backup tidak bisa disimpan.")
+                    Toast.makeText(context, "Backup terenkripsi berhasil dibuat.", Toast.LENGTH_LONG).show()
+                } catch (error: Exception) {
+                    Toast.makeText(context, error.message ?: "Backup gagal dibuat.", Toast.LENGTH_LONG).show()
+                } finally {
+                    authBusy = false
+                }
+            }
         }
+    }
+    LaunchedEffect(database, sessionPreferences) {
+        val savedId = sessionPreferences.getString("account_id", null)
+        val savedAccount = savedId?.let { database.localAccountDao().findById(it) }
+        if (savedAccount != null) activateAccount(savedAccount) else sessionPreferences.edit().remove("account_id").apply()
         checkingSession = false
     }
     MaterialTheme {
-        recoveryToken?.let { token ->
-            PasswordResetScreen(
-                feedback = recoveryFeedback,
-                busy = authBusy,
-                onCancel = { recoveryToken = null },
-                onSubmit = { newPassword ->
-                    scope.launch {
-                        authBusy = true
-                        recoveryFeedback = null
-                        try {
-                            auth.updatePassword(token, newPassword)
-                            runCatching { auth.signOut(token) }
-                            sessionStore.clear()
-                            isLoggedIn = false
-                            accountEmail = ""
-                            accountId = ""
-                            recoveryToken = null
-                            authFeedback = "Kata sandi berhasil diganti. Silakan masuk lagi."
-                        } catch (error: Exception) {
-                            recoveryFeedback = error.message ?: "Kata sandi gagal diganti. Coba minta tautan baru."
-                        } finally {
-                            authBusy = false
-                        }
-                    }
-                },
-            )
-            return@MaterialTheme
-        }
         if (!isLoggedIn) {
             if (checkingSession) {
                 Column(Modifier.fillMaxSize().background(Color.White), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Eco-Cycle", color = Forest, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Text("Memeriksa sesi akun…", color = Muted, fontSize = 13.sp)
+                    Text("Memeriksa akun lokal…", color = Muted, fontSize = 13.sp)
                 }
             } else LoginScreen(
                 feedback = authFeedback,
@@ -181,30 +195,32 @@ private fun BebasSampahApp(authLink: Uri?, consumeAuthLink: () -> Unit) {
                         authBusy = true
                         authFeedback = null
                         try {
-                            when (val outcome = if (createAccount) auth.signUp(email, password) else auth.signIn(email, password)) {
-                                is AuthOutcome.SignedIn -> runCatching { sessionStore.save(outcome.session) }
-                                    .onSuccess { accountEmail = outcome.session.email; accountId = outcome.session.userId; isLoggedIn = true }
-                                    .onFailure { authFeedback = "Login berhasil, tapi sesi aman gagal disimpan. Coba lagi." }
-                                AuthOutcome.EmailConfirmationRequired -> authFeedback = "Cek email lo untuk konfirmasi akun, lalu masuk lagi."
-                                is AuthOutcome.Failed -> authFeedback = outcome.message
+                            val normalizedEmail = LocalAccountSecurity.normalizeEmail(email)
+                            if (createAccount) {
+                                require(database.localAccountDao().findByEmail(normalizedEmail) == null) { "Email ini sudah punya akun di perangkat. Pilih Masuk." }
+                                val isFirstAccount = database.localAccountDao().count() == 0
+                                val account = LocalAccountSecurity.createAccount(normalizedEmail, password)
+                                database.localAccountDao().insert(account)
+                                if (isFirstAccount) migratePreviousLocalData(database, context, account)
+                                activateAccount(account)
+                            } else {
+                                val account = database.localAccountDao().findByEmail(normalizedEmail)
+                                    ?: error("Akun ini belum ada di perangkat. Pulihkan file backup untuk masuk di perangkat baru.")
+                                require(LocalAccountSecurity.verifyPassword(account, password)) { "Email atau kata sandi salah." }
+                                activateAccount(account)
                             }
+                        } catch (error: Exception) {
+                            authFeedback = error.message ?: "Gagal memproses akun lokal."
                         } finally {
                             authBusy = false
                         }
                     }
                 },
-                onResetPassword = { email ->
-                    scope.launch {
-                        authBusy = true
-                        authFeedback = null
-                        try {
-                            runCatching { auth.sendPasswordReset(email) }
-                                .onSuccess { authFeedback = "Kalau email terdaftar, tautan reset akan dikirim." }
-                                .onFailure { authFeedback = it.message ?: "Gagal mengirim tautan reset." }
-                        } finally {
-                            authBusy = false
-                        }
-                    }
+                onImportBackup = { email, password ->
+                    pendingImportEmail = email
+                    pendingImportPassword = password
+                    authBusy = true
+                    importBackupLauncher.launch(arrayOf("*/*"))
                 },
             )
             return@MaterialTheme
@@ -238,14 +254,16 @@ private fun BebasSampahApp(authLink: Uri?, consumeAuthLink: () -> Unit) {
                 2 -> DataScreen(entries, onAdd = { showAddForm = true }, onEdit = { editingEntry = it }, onDelete = { entry -> scope.launch { database.wasteEntryDao().delete(entry) } }, modifier = Modifier.padding(padding))
                 3 -> ReportScreen(entries, Modifier.padding(padding))
                 else -> ProfileScreen(preferences, accountEmail, onCustomize = { customize = true }, onSignOut = {
-                    val savedSession = sessionStore.load()
-                    sessionStore.clear()
+                    sessionPreferences.edit().remove("account_id").apply()
                     accountEmail = ""
                     accountId = ""
                     isLoggedIn = false
                     localDataReady = false
                     selectedTab = 0
-                    if (savedSession != null) scope.launch { runCatching { auth.signOut(savedSession) } }
+                }, onExportBackup = { password ->
+                    pendingExportPassword = password
+                    val safeEmail = accountEmail.substringBefore("@").replace(Regex("[^a-zA-Z0-9_-]"), "_")
+                    exportBackupLauncher.launch("eco-cycle-$safeEmail.ecocycle")
                 }, modifier = Modifier.padding(padding))
             }
         }
@@ -255,81 +273,55 @@ private fun BebasSampahApp(authLink: Uri?, consumeAuthLink: () -> Unit) {
     }
 }
 
-@Composable
-private fun PasswordResetScreen(
-    feedback: String?,
-    busy: Boolean,
-    onCancel: () -> Unit,
-    onSubmit: (String) -> Unit,
-) {
-    var password by remember { mutableStateOf("") }
-    var confirmation by remember { mutableStateOf("") }
-    var validationMessage by remember { mutableStateOf<String?>(null) }
-    Column(
-        Modifier.fillMaxSize().background(Color.White).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text("♻  Eco-Cycle", color = Forest, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(36.dp))
-        Text("Buat kata sandi baru", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(10.dp))
-        Text("Pilih kata sandi minimal 8 karakter.", color = Muted, fontSize = 14.sp)
-        Spacer(Modifier.height(22.dp))
-        OutlinedTextField(password, { password = it; validationMessage = null }, modifier = Modifier.fillMaxWidth(), label = { Text("Kata sandi baru") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(confirmation, { confirmation = it; validationMessage = null }, modifier = Modifier.fillMaxWidth(), label = { Text("Ulangi kata sandi") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-        (validationMessage ?: feedback)?.let { Text(it, color = Color(0xFFB3261E), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)) }
-        Spacer(Modifier.height(16.dp))
-        Button(enabled = !busy, onClick = {
-            when {
-                password.length < 8 -> validationMessage = "Kata sandi minimal 8 karakter."
-                password != confirmation -> validationMessage = "Kata sandi belum sama."
-                else -> onSubmit(password)
-            }
-        }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Forest)) {
-            Text(if (busy) "Menyimpan…" else "Simpan kata sandi")
-        }
-        TextButton(enabled = !busy, onClick = onCancel, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Kembali ke login", color = Forest) }
-    }
-}
+private val profileKeys = listOf("profile_name", "profile_email", "profile_phone", "profile_area", "target")
 
-private suspend fun migrateLegacyData(
+private fun readProfile(preferences: android.content.SharedPreferences): Map<String, String> =
+    profileKeys.mapNotNull { key -> preferences.getString(key, null)?.let { key to it } }.toMap()
+
+private suspend fun migratePreviousLocalData(
     database: EcoCycleDatabase,
-    legacyPreferences: android.content.SharedPreferences,
-    profilePreferences: android.content.SharedPreferences,
-    ownerId: String,
+    context: android.content.Context,
+    account: LocalAccount,
 ) {
-    if (legacyPreferences.getBoolean("room_migrated_v1", false)) return
-
-    if (database.wasteEntryDao().count(ownerId) == 0) {
-        val oldEntries = legacyPreferences.getString("entries", "").orEmpty().split("\n").mapNotNull { row ->
+    val profilePreferences = context.getSharedPreferences("eco_cycle_profile_${account.id}", android.content.Context.MODE_PRIVATE)
+    val legacyPreferences = context.getSharedPreferences("bebas_sampah", android.content.Context.MODE_PRIVATE)
+    if (!legacyPreferences.getBoolean("room_migrated_v1", false)) {
+        val entries = legacyPreferences.getString("entries", "").orEmpty().split("\n").mapNotNull { row ->
             val fields = row.split("|", limit = 3)
-            if (fields.size == 3 && fields[1].toDoubleOrNull() != null) WasteEntry(fields[0], fields[1], fields[2], ownerId) else null
+            if (fields.size == 3 && fields[1].toDoubleOrNull() != null) WasteEntry(fields[0], fields[1], fields[2], account.id) else null
         }
-        oldEntries.forEach { database.wasteEntryDao().insert(it) }
-    }
-
-    if (database.pickupDao().count(ownerId) == 0) {
-        val savedPickups = legacyPreferences.getString("pickups", null)
-        val oldPickups = savedPickups.orEmpty().split("\n").mapNotNull { row ->
+        val pickups = legacyPreferences.getString("pickups", "").orEmpty().split("\n").mapNotNull { row ->
             val fields = row.split("|", limit = 6)
-            if (fields.size == 6) Pickup(fields[0], fields[1], fields[2], fields[3], fields[4], fields[5], ownerId) else null
+            if (fields.size == 6) Pickup(fields[0], fields[1], fields[2], fields[3], fields[4], fields[5], account.id) else null
         }
-        val initialPickups = oldPickups.ifEmpty {
-            listOf(
-                Pickup("Bank Sampah RW 05", "Jl. Melati, Pondok Aren", "30 November 2026", "09.15", "Organik · 35 kg", "Selesai", ownerId),
-                Pickup("Perumahan Graha Raya", "Blok C, Pondok Aren", "30 November 2026", "11.00", "Kertas · 18 kg", "Pending", ownerId),
-                Pickup("TPS Melati", "Pondok Aren", "1 Desember 2026", "10.00", "Penjemputan terjadwal", "Terjadwal", ownerId),
-            )
+        database.withTransaction {
+            database.wasteEntryDao().insertAll(entries)
+            database.pickupDao().insertAll(pickups.ifEmpty { samplePickups(account.id) })
         }
-        database.pickupDao().insertAll(initialPickups)
+        profileKeys.forEach { key -> legacyPreferences.getString(key, null)?.let { profilePreferences.edit().putString(key, it).apply() } }
+        legacyPreferences.edit().putBoolean("room_migrated_v1", true).apply()
+        return
     }
 
-    listOf("profile_name", "profile_email", "profile_phone", "profile_area", "target").forEach { key ->
-        legacyPreferences.getString(key, null)?.let { profilePreferences.edit().putString(key, it).apply() }
+    val oldOwners = database.wasteEntryDao().findAllOwners()
+    if (oldOwners.size == 1 && oldOwners.single() != account.id) {
+        val oldOwnerId = oldOwners.single()
+        database.withTransaction {
+            database.wasteEntryDao().moveToOwner(oldOwnerId, account.id)
+            database.pickupDao().moveToOwner(oldOwnerId, account.id)
+        }
+        val oldProfile = context.getSharedPreferences("eco_cycle_profile_$oldOwnerId", android.content.Context.MODE_PRIVATE)
+        profileKeys.forEach { key -> oldProfile.getString(key, null)?.let { profilePreferences.edit().putString(key, it).apply() } }
+    } else if (oldOwners.isEmpty()) {
+        database.pickupDao().insertAll(samplePickups(account.id))
     }
-    legacyPreferences.edit().putBoolean("room_migrated_v1", true).apply()
 }
+
+private fun samplePickups(ownerId: String) = listOf(
+    Pickup("Bank Sampah RW 05", "Jl. Melati, Pondok Aren", "30 November 2026", "09.15", "Organik · 35 kg", "Selesai", ownerId),
+    Pickup("Perumahan Graha Raya", "Blok C, Pondok Aren", "30 November 2026", "11.00", "Kertas · 18 kg", "Pending", ownerId),
+    Pickup("TPS Melati", "Pondok Aren", "1 Desember 2026", "10.00", "Penjemputan terjadwal", "Terjadwal", ownerId),
+)
 
 @Composable
 private fun SimpleFeatureScreen(title: String, subtitle: String, primary: String, primaryDetail: String, secondary: String, secondaryDetail: String, modifier: Modifier = Modifier) {
@@ -353,7 +345,7 @@ private fun LoginScreen(
     feedback: String?,
     busy: Boolean,
     onSubmit: (String, String, Boolean) -> Unit,
-    onResetPassword: (String) -> Unit,
+    onImportBackup: (String, String) -> Unit,
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -369,10 +361,6 @@ private fun LoginScreen(
         OutlinedTextField(email, { email = it.trim(); validationMessage = null }, modifier = Modifier.fillMaxWidth(), label = { Text("Email") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(password, { password = it; validationMessage = null }, modifier = Modifier.fillMaxWidth(), label = { Text("Kata sandi") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-        TextButton(enabled = !busy, onClick = {
-            if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) validationMessage = "Isi email yang valid untuk reset kata sandi."
-            else onResetPassword(email)
-        }, modifier = Modifier.align(Alignment.End)) { Text("Lupa kata sandi?", color = Forest) }
         (validationMessage ?: feedback)?.let { message ->
             val successMessage = validationMessage == null && listOf("Cek email", "Kalau email", "Kata sandi berhasil").any(message::startsWith)
             Text(message, color = if (successMessage) Forest else Color(0xFFB3261E), fontSize = 12.sp, modifier = Modifier.padding(bottom = 10.dp))
@@ -388,7 +376,14 @@ private fun LoginScreen(
             Text(if (createAccount) "Sudah punya akun? Masuk" else "Belum punya akun? Daftar", color = Forest)
         }
         Spacer(Modifier.height(18.dp))
-        Text("Akun diverifikasi lewat email", color = Muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+        if (!createAccount) {
+            TextButton(enabled = !busy, onClick = {
+                if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) validationMessage = "Isi email yang dipakai pada akun backup."
+                else if (password.length < 8) validationMessage = "Masukkan kata sandi akun untuk membuka backup."
+                else onImportBackup(email, password)
+            }, modifier = Modifier.fillMaxWidth()) { Text("Pulihkan dari backup perangkat lain", color = Forest) }
+            Text("Akun disimpan di perangkat. Untuk perangkat baru, pulihkan file backup dengan email dan kata sandi yang sama.", color = Muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+        } else Text("Data akun disimpan di perangkat ini.", color = Muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
     }
 }
 
@@ -509,8 +504,9 @@ private fun ReportScreen(entries: List<WasteEntry>, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun ProfileScreen(preferences: android.content.SharedPreferences, userEmail: String, onCustomize: () -> Unit, onSignOut: () -> Unit, modifier: Modifier = Modifier) {
+private fun ProfileScreen(preferences: android.content.SharedPreferences, userEmail: String, onCustomize: () -> Unit, onSignOut: () -> Unit, onExportBackup: (String) -> Unit, modifier: Modifier = Modifier) {
     var showContact by remember { mutableStateOf(false) }
+    var showBackupDialog by remember { mutableStateOf(false) }
     Column(modifier.fillMaxSize()) {
         ScreenHeader("Profil", "Akun & wilayah kerja")
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -527,6 +523,8 @@ private fun ProfileScreen(preferences: android.content.SharedPreferences, userEm
             }
             FeatureInfoCard("Informasi kontak", "${preferences.getString("profile_email", userEmail) ?: userEmail}\n${preferences.getString("profile_phone", "000-0000-0000")}\n${preferences.getString("profile_area", "Wilayah contoh")}")
             Button(onClick = onCustomize, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text("Edit profil & tampilan") }
+            FeatureInfoCard("Pindahkan akun ke perangkat lain", "Buat backup terenkripsi, lalu pulihkan dengan email dan kata sandi yang sama di perangkat tujuan.")
+            TextButton(onClick = { showBackupDialog = true }, modifier = Modifier.fillMaxWidth()) { Text("Buat backup terenkripsi", color = Forest) }
             Surface(color = Color.White, shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
                 Column(Modifier.fillMaxWidth()) {
                     listOf("Pengaturan akun", "Notifikasi", "Bantuan & dukungan").forEach { label ->
@@ -538,7 +536,28 @@ private fun ProfileScreen(preferences: android.content.SharedPreferences, userEm
             Text("Eco-Cycle · Versi 1.0.0", color = Muted, fontSize = 11.sp)
         }
     }
+    if (showBackupDialog) BackupExportDialog(onDismiss = { showBackupDialog = false }, onExport = { password -> showBackupDialog = false; onExportBackup(password) })
     if (showContact) AlertDialog(onDismissRequest = { showContact = false }, title = { Text("Bantuan petugas") }, text = { Text("Untuk bantuan akun dan notifikasi, silakan hubungi koordinator wilayah.") }, confirmButton = { TextButton(onClick = { showContact = false }) { Text("Tutup") } })
+}
+
+
+@Composable
+private fun BackupExportDialog(onDismiss: () -> Unit, onExport: (String) -> Unit) {
+    var password by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Buat backup akun") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Masukkan kata sandi akun. File backup dienkripsi dan diperlukan untuk memulihkan akun di perangkat lain.", color = Muted, fontSize = 13.sp)
+                OutlinedTextField(password, { password = it; error = false }, label = { Text("Kata sandi akun") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+                if (error) Text("Kata sandi minimal 8 karakter.", color = Color(0xFFB3261E), fontSize = 12.sp)
+            }
+        },
+        confirmButton = { TextButton(onClick = { if (password.length >= 8) onExport(password) else error = true }) { Text("Simpan file", color = Forest) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } },
+    )
 }
 
 @Composable

@@ -1,7 +1,9 @@
 # Security
 
-Eco-Cycle is an early prototype. Login source can use Supabase, but the project has not been configured or verified against a live backend. Waste records and schedules remain local to each device. Do not use it for sensitive personal or operational data.
+Eco-Cycle adalah aplikasi uji coba. Akun diverifikasi lokal; kata sandi disimpan sebagai hash dengan salt. File backup memakai enkripsi AES-GCM dengan kunci turunan dari kata sandi akun. Data aplikasi tidak dikirim ke server.
 
-Please do not publish vulnerability details in a public issue. Contact the repository maintainers privately through GitHub's security reporting feature when available.
+Belum ada pemulihan kata sandi atau sinkronisasi otomatis. Simpan file backup dan kata sandi dengan aman. Jangan gunakan aplikasi ini untuk data sensitif atau operasional penting sebelum ada audit keamanan menyeluruh.
 
-Never commit passwords, API tokens, signing keys, private data, or machine-specific `local.properties` files.
+Jangan unggah detail celah keamanan ke issue publik; hubungi maintainer melalui kanal privat GitHub.
+
+Jangan commit kata sandi, token, kunci penandatangan, data pribadi, atau file `local.properties`.

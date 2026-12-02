@@ -15,7 +15,7 @@ File ini wajib dibaca sebelum memulai task apa pun. Skill hanya dipakai sesuai s
 
 - Android Studio/Android build tooling untuk implementasi aplikasi.
 - Kotlin, Jetpack Compose atau sistem UI yang sudah dipakai project.
-- Dependency audit dan version compatibility.
+- Dependency audit, version compatibility, autentikasi lokal, dan keamanan penyimpanan/backup.
 - Scope: kode, dependency, build, dan integrasi aset.
 - Batasan: tidak mengubah desain acuan tanpa persetujuan orkestrator.
 

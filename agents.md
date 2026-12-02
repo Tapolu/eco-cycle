@@ -24,7 +24,7 @@ Orkestrator selalu mengatur urutan, scope, handoff, dan keputusan akhir. Semua a
 - Mengerjakan implementasi Android sesuai hasil desain.
 - Menjaga kode tetap rapi, aman, dan mudah diteruskan.
 - Tidak mengubah arah desain tanpa koordinasi.
-- Prioritas aktif: verifikasi login Supabase setelah URL project dan publishable key tersedia; lanjutkan sinkronisasi server setelah itu.
+- Prioritas aktif: akun lokal, penyimpanan Room, dan backup terenkripsi untuk transfer manual antarperangkat. Sinkronisasi server hanya dikerjakan jika diminta user.
 - Tidak menjalankan atau membuka emulator otomatis setelah task; cukup build dan laporkan.
 - Handoff selesai: catatan dan jadwal mendukung tambah/edit/hapus; profil/target dapat dikustomisasi; data contoh bisa diubah lewat layar Jadwal.
 
@@ -34,7 +34,7 @@ Orkestrator selalu mengatur urutan, scope, handoff, dan keputusan akhir. Semua a
 - Menguji build, tampilan, alur, dan masalah yang terlihat.
 - Melaporkan bug dengan langkah reproduksi yang jelas.
 - Tidak menutup task sebelum hasil lolos pengecekan.
-- Untuk task ini, cek build Room, jalur auth, dan deep link reset tanpa membuka emulator; verifikasi online menunggu konfigurasi Supabase.
+- Untuk task ini, cek build Room dan jalur daftar/masuk serta backup lokal tanpa membuka emulator.
 - Hasil QC milestone: Gradle assembleDebug berhasil; pemeriksaan visual emulator menunggu user menjalankan sendiri.
 
 ### Dokumenter
@@ -44,7 +44,7 @@ Orkestrator selalu mengatur urutan, scope, handoff, dan keputusan akhir. Semua a
 - Membuat catatan ringkas yang mudah dibaca lintas sesi.
 - Selalu sinkronkan roadmap dan jobdesk agent ketika scope berubah.
 - Riset backend/auth perlu mencatat pilihan dan kebutuhan akun/layanan sebelum coding; jangan mengirim data pengguna sungguhan ke layanan eksternal.
-- Dokumenter menjaga instruksi konfigurasi Supabase dan batas data lokal vs sinkronisasi tetap jelas.
+- Dokumenter menjaga langkah backup/pemulihan dan batas data lokal vs sinkronisasi tetap jelas.
 
 ## Aturan umum
 
